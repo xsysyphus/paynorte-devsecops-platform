@@ -67,6 +67,7 @@ TESTS = {
     "Gate: testes": ("pytest e Ruff", "Tentativas de burlar o gate e de enganar os checks"),
     "Kyverno: políticas": ("Kyverno CLI e pytest", "Cada regra com uma violação por vez"),
     "Kubernetes e Argo CD: formato": ("kubeconform", "Formato dos manifests"),
+    "Alertas e painéis": ("promtool, amtool e unittest", "Cada alerta dispara e fica quieto quando deve"),
     "Terraform da AWS: testes": ("Terraform", "Módulos com AWS simulada, sem criar recursos"),
     "Workflows: segurança": ("actionlint e regras do projeto", "Actions fixadas e permissões mínimas"),
 }
