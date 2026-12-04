@@ -1,0 +1,92 @@
+# Na main, a imagem da API passa de novo pelo gate e só então é publicada pelo digest, assinada sem chave guardada
+# (a identidade é este workflow, emitida pelo OIDC do GitHub) e recebe o SBOM como atestado. A última etapa confere a
+# assinatura do mesmo jeito que a admissão do cluster faria.
+name: Release
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  api:
+    name: "Imagem da API: gate, publicação e assinatura"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      LOCAL: localhost/paynorte-payments-api:release
+      REPOSITORY: ghcr.io/${{ github.repository_owner }}/paynorte-payments-api
+      IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/release.yml@${{ github.ref }}
+      ISSUER: https://token.actions.githubusercontent.com
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar as ferramentas e conferir o hash
+        uses: ./.github/actions/setup
+        with:
+          tools: trivy cosign
+      - name: Construir a imagem
+        run: >-
+          docker buildx build --load --tag "$LOCAL"
+          --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY"
+          --label "org.opencontainers.image.revision=$GITHUB_SHA"
+          application
+      - name: "Varredura com Trivy: imagem e lista de componentes (SBOM)"
+        run: security/scripts/scan.sh image reports "$LOCAL"
+      # sem aprovação do gate, nada é publicado
+      - name: "Decisão do gate: gate.py com as regras de gate.toml"
+        run: >-
+          python3 security/gate/gate.py --stage image --reports reports --output reports/gate-image.json
+          --commit "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Publicar no GHCR
+        id: push
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
+          docker tag "$LOCAL" "$REPOSITORY:sha-$GITHUB_SHA"
+          docker push --quiet "$REPOSITORY:sha-$GITHUB_SHA"
+          digest="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$REPOSITORY:sha-$GITHUB_SHA" | jq --raw-output .digest)"
+          [[ $digest == sha256:* ]] || { echo "digest não encontrado" >&2; exit 1; }
+          echo "image=$REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
+      - name: Assinar sem chave e anexar o SBOM como atestado
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        run: |
+          cosign sign --yes "$IMAGE"
+          cosign attest --yes --type cyclonedx --predicate reports/sbom.cdx.json "$IMAGE"
+      - name: Conferir a assinatura e o atestado, como a admissão do cluster faria
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+        run: |
+          cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE" > reports/cosign-verify.json
+          cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" \
+            "$IMAGE" > reports/cosign-verify-attestation.json
+          {
+            echo "## Imagem publicada e assinada"
+            echo
+            echo "- Imagem: \`$IMAGE\`"
+            echo "- Assinatura e SBOM conferidos para a identidade \`$IDENTITY\`"
+            echo
+            echo "Para conferir: \`cosign verify --certificate-identity $IDENTITY --certificate-oidc-issuer $ISSUER $IMAGE\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar os relatórios, o SBOM e as conferências por 90 dias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-api-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 90
