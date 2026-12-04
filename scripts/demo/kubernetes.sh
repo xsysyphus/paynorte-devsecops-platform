@@ -47,19 +47,13 @@ for _ in $(seq 1 30); do
 done
 [[ -n ${port:-} ]] || fail "não foi possível abrir o acesso local à API"
 api="http://127.0.0.1:$port"
-# clientes novos a cada execução: cada um começa com 100 fichas
+# a varredura de chaves fica em scripts/demo/alertas.sh: feita aqui, o alerta dela ficaria ativo e atrasaria aquela demonstração
 token "$WORK/client" "$ROOT/lab-secrets/jwt-private.pem" "cliente-$(openssl rand -hex 6)" "pix:lookup"
-token "$WORK/scanner" "$ROOT/lab-secrets/jwt-private.pem" "cliente-$(openssl rand -hex 6)" "pix:lookup"
 anonymous="$(status "$api/api/v1/payments")"
 found="$(lookup "$api" "$WORK/client" ana.lima@example.com)"
-attack=""
-for attempt in 1 2 3 4 5 6; do
-  attack+="$(lookup "$api" "$WORK/scanner" "inexistente-$attempt@example.com") "
-done
 echo "sem token: $anonymous"
 echo "com token, chave Pix existente: $found"
-echo "tentativa de enumeração, 6 chaves inexistentes: $attack"
-[[ "$anonymous $found ${attack% }" == "401 200 404 404 404 404 404 429" ]] || fail "resposta inesperada da API"
+[[ "$anonymous $found" == "401 200" ]] || fail "resposta inesperada da API"
 
 echo
 # rejected <arquivo> <trecho esperado>: envia pela entrada padrão, para o caminho local não aparecer na mensagem
@@ -82,5 +76,5 @@ echo "### 5. Deployment inseguro: recusado pelo Kyverno, com todos os motivos"
 rejected security/fixtures/insecure-workload/deployment.yaml 'Policy disallow-privileged failed'
 
 echo
-echo "### Comprovado: API respondendo, enumeração bloqueada na sexta consulta e configurações inseguras recusadas"
+echo "### Comprovado: API respondendo só com token e configurações inseguras recusadas"
 echo "Para testar o tráfego permitido e negado pelas NetworkPolicies: scripts/lab/network.sh"
