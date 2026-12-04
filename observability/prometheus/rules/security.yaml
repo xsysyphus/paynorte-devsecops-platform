@@ -1,0 +1,114 @@
+groups:
+  - name: security
+    rules:
+      # Enumeração de chave Pix: taxa de not_found sobre consultas
+      - alert: EnumeracaoPix
+        expr: |
+          (
+            sum by (namespace) (rate(pix_key_lookups_total{application="payments-api",outcome="not_found"}[5m]))
+            /
+            sum by (namespace) (rate(pix_key_lookups_total{application="payments-api"}[5m]))
+          ) > 0.5
+          and
+          sum by (namespace) (rate(pix_key_lookups_total{application="payments-api"}[5m])) >= 0.1
+        for: 5m
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "Possível enumeração de chave Pix detectada"
+          description: >
+            Taxa de chaves Pix não encontradas (not_found) está em
+            {{ $value | humanizePercentage }}, com volume de consultas acima de 0.1/s.
+            Isso pode indicar tentativa de enumeração de chaves Pix.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md"
+
+      # Varredura barrada pelo balde antivarredura. Dispara na primeira avaliação, sem esperar uma tendência, e se
+      # apaga sozinho 5 minutos depois da última consulta recusada.
+      - alert: VarreduraPixBloqueada
+        expr: |
+          # o increase extrapola a janela e dá número quebrado: arredondado, vira a contagem que a API registrou
+          round(sum by (namespace, application) (
+            increase(security_suspicious_events_total{application="payments-api",type="pix_enumeration"}[5m])
+          )) > 0
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "Varredura de chaves Pix barrada pela API"
+          description: >
+            A API recusou cerca de {{ $value }} consultas de chave Pix nos últimos 5 minutos porque o
+            cliente esgotou o balde antivarredura.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md"
+
+      # Taxa de bloqueio elevada
+      - alert: TaxaBloqueioElevada
+        expr: |
+          (
+            sum by (namespace) (rate(pix_key_lookups_total{application="payments-api",outcome="blocked"}[5m]))
+            /
+            sum by (namespace) (rate(pix_key_lookups_total{application="payments-api"}[5m]))
+          ) > 0.1
+          and
+          sum by (namespace) (rate(pix_key_lookups_total{application="payments-api"}[5m])) >= 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Taxa de bloqueios Pix acima de 10%"
+          description: >
+            A taxa de chaves bloqueadas está em {{ $value | humanizePercentage }}
+            nos últimos 5 minutos.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md"
+
+      # Falhas de autenticação - invalid
+      - alert: FalhasAutenticacaoInvalid
+        expr: |
+          sum by (namespace, application, reason) (
+            rate(security_auth_failures_total{application="payments-api",reason="invalid"}[5m])
+          ) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Múltiplas falhas de autenticação (credenciais inválidas)"
+          description: >
+            Taxa de falhas de autenticação por credenciais inválidas está em
+            {{ $value }} por segundo nos últimos 5 minutos.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"
+
+      # Falhas de autenticação - forbidden
+      - alert: FalhasAutenticacaoForbidden
+        expr: |
+          sum by (namespace, application, reason) (
+            rate(security_auth_failures_total{application="payments-api",reason="forbidden"}[5m])
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: security
+        annotations:
+          summary: "Falhas de autorização (forbidden) detectadas"
+          description: >
+            Taxa de falhas de autorização (forbidden) está em
+            {{ $value }} por segundo nos últimos 5 minutos.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"
+
+      # Falhas de autenticação - missing
+      - alert: FalhasAutenticacaoMissing
+        expr: |
+          sum by (namespace, application, reason) (
+            rate(security_auth_failures_total{application="payments-api",reason="missing"}[5m])
+          ) > 0.2
+        for: 5m
+        labels:
+          severity: info
+          team: security
+        annotations:
+          summary: "Requisições sem autenticação detectadas"
+          description: >
+            Taxa de requisições sem credenciais está em
+            {{ $value }} por segundo nos últimos 5 minutos.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"

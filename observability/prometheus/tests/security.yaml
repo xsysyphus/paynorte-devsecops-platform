@@ -1,0 +1,194 @@
+rule_files:
+  - ../rules/security.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: EnumeracaoPix - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="not_found"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400 9000 9600 10200 10800 11400
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="found"}'
+        values: 0 120 240 360 480 600 720 840 960 1080 1200 1320 1440 1560 1680 1800 1920 2040 2160 2280
+    alert_rule_test:
+      - alertname: EnumeracaoPix
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: security
+            exp_annotations:
+              summary: "Possível enumeração de chave Pix detectada"
+              description: "Taxa de chaves Pix não encontradas (not_found) está em 83.33%, com volume de consultas acima de 0.1/s. Isso pode indicar tentativa de enumeração de chaves Pix.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md"
+
+  - name: EnumeracaoPix - não deve disparar com taxa normal
+    interval: 1m
+    input_series:
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="not_found"}'
+        values: 0 120 240 360 480 600 720 840 960 1080 1200 1320 1440 1560 1680 1800 1920 2040 2160 2280
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="found"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400 9000 9600 10200 10800 11400
+    alert_rule_test:
+      - alertname: EnumeracaoPix
+        eval_time: 20m
+        exp_alerts: []
+
+  - name: EnumeracaoPix - não deve disparar sem volume mínimo
+    interval: 1m
+    input_series:
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="not_found"}'
+        values: 0 1 2 3 3 4 5 5 6 7 7 8 9 9 10 11 11 12 13 13
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="found"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+    alert_rule_test:
+      - alertname: EnumeracaoPix
+        eval_time: 20m
+        exp_alerts: []
+
+  - name: VarreduraPixBloqueada - dispara logo depois da recusa
+    interval: 1m
+    input_series:
+      - series: 'security_suspicious_events_total{application="payments-api",type="pix_enumeration"}'
+        values: 0 0 0 0 0 6
+    alert_rule_test:
+      - alertname: VarreduraPixBloqueada
+        eval_time: 5m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: security
+              application: payments-api
+            exp_annotations:
+              summary: "Varredura de chaves Pix barrada pela API"
+              description: "A API recusou cerca de 6 consultas de chave Pix nos últimos 5 minutos porque o cliente esgotou o balde antivarredura.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md"
+
+  - name: VarreduraPixBloqueada - apaga 5 minutos depois da última recusa
+    interval: 1m
+    input_series:
+      - series: 'security_suspicious_events_total{application="payments-api",type="pix_enumeration"}'
+        values: 0 0 0 0 0 6 6 6 6 6 6 6
+    alert_rule_test:
+      - alertname: VarreduraPixBloqueada
+        eval_time: 11m
+        exp_alerts: []
+
+  - name: TaxaBloqueioElevada - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="blocked"}'
+        values: 0 300 600 900 1200 1500 1800 2100 2400 2700 3000 3300 3600 3900 4200 4500 4800 5100 5400 5700
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="found"}'
+        values: 0 120 240 360 480 600 720 840 960 1080 1200 1320 1440 1560 1680 1800 1920 2040 2160 2280
+    alert_rule_test:
+      - alertname: TaxaBloqueioElevada
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: security
+            exp_annotations:
+              summary: "Taxa de bloqueios Pix acima de 10%"
+              description: "A taxa de chaves bloqueadas está em 71.43% nos últimos 5 minutos.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md"
+
+  - name: TaxaBloqueioElevada - não deve disparar com taxa normal
+    interval: 1m
+    input_series:
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="blocked"}'
+        values: 0 60 120 180 240 300 360 420 480 540 600 660 720 780 840 900 960 1020 1080 1140
+      - series: 'pix_key_lookups_total{application="payments-api",outcome="found"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400 9000 9600 10200 10800 11400
+    alert_rule_test:
+      - alertname: TaxaBloqueioElevada
+        eval_time: 20m
+        exp_alerts: []
+
+  - name: FalhasAutenticacaoInvalid - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'security_auth_failures_total{application="payments-api",reason="invalid"}'
+        values: 0 0 31 62 93 124 155 186 217 248 279 310 341 372 403 434
+    alert_rule_test:
+      - alertname: FalhasAutenticacaoInvalid
+        eval_time: 16m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: security
+              application: payments-api
+              reason: invalid
+            exp_annotations:
+              summary: "Múltiplas falhas de autenticação (credenciais inválidas)"
+              description: "Taxa de falhas de autenticação por credenciais inválidas está em 0.5166666666666667 por segundo nos últimos 5 minutos.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"
+
+  - name: FalhasAutenticacaoInvalid - não deve disparar com taxa baixa
+    interval: 1m
+    input_series:
+      - series: 'security_auth_failures_total{application="payments-api",reason="invalid"}'
+        values: 0 0 1 2 3 5 6 7 8 9 10 11 12 13 14 15
+    alert_rule_test:
+      - alertname: FalhasAutenticacaoInvalid
+        eval_time: 16m
+        exp_alerts: []
+
+  - name: FalhasAutenticacaoForbidden - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'security_auth_failures_total{application="payments-api",reason="forbidden"}'
+        values: 0 0 7 14 21 28 35 42 49 56 63 70 77 84 91 98
+    alert_rule_test:
+      - alertname: FalhasAutenticacaoForbidden
+        eval_time: 16m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: security
+              application: payments-api
+              reason: forbidden
+            exp_annotations:
+              summary: "Falhas de autorização (forbidden) detectadas"
+              description: "Taxa de falhas de autorização (forbidden) está em 0.11666666666666667 por segundo nos últimos 5 minutos.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"
+
+  - name: FalhasAutenticacaoForbidden - não deve disparar com taxa baixa
+    interval: 1m
+    input_series:
+      - series: 'security_auth_failures_total{application="payments-api",reason="forbidden"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+    alert_rule_test:
+      - alertname: FalhasAutenticacaoForbidden
+        eval_time: 16m
+        exp_alerts: []
+
+  - name: FalhasAutenticacaoMissing - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'security_auth_failures_total{application="payments-api",reason="missing"}'
+        values: 0 0 13 26 39 52 65 78 91 104 117 130 143 156 169 182
+    alert_rule_test:
+      - alertname: FalhasAutenticacaoMissing
+        eval_time: 16m
+        exp_alerts:
+          - exp_labels:
+              severity: info
+              team: security
+              application: payments-api
+              reason: missing
+            exp_annotations:
+              summary: "Requisições sem autenticação detectadas"
+              description: "Taxa de requisições sem credenciais está em 0.21666666666666667 por segundo nos últimos 5 minutos.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"
+
+  - name: FalhasAutenticacaoMissing - não deve disparar com taxa baixa
+    interval: 1m
+    input_series:
+      - series: 'security_auth_failures_total{application="payments-api",reason="missing"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+    alert_rule_test:
+      - alertname: FalhasAutenticacaoMissing
+        eval_time: 16m
+        exp_alerts: []

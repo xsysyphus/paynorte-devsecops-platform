@@ -1,0 +1,145 @@
+groups:
+  - name: payments-api
+    rules:
+      # Recording rules para SLO
+      - record: job:http_server_requests_seconds_bucket:rate5m
+        expr: rate(http_server_requests_seconds_bucket{application="payments-api"}[5m])
+      - record: job:http_server_requests_seconds_count:rate5m
+        expr: rate(http_server_requests_seconds_count{application="payments-api"}[5m])
+      - record: job:http_server_requests_seconds_sum:rate5m
+        expr: rate(http_server_requests_seconds_sum{application="payments-api"}[5m])
+      - record: job:http_server_errors_count:rate5m
+        expr: rate(http_server_requests_seconds_count{application="payments-api",status=~"5.."}[5m])
+      - record: job:http_server_requests_count:rate5m
+        expr: rate(http_server_requests_seconds_count{application="payments-api"}[5m])
+
+      # Taxa de erro agregada por janela (recording rules para burn rate)
+      - record: job:error_rate:ratio5m
+        expr: |
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api",status=~"5.."}[5m]))
+          /
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[5m]))
+      - record: job:error_rate:ratio30m
+        expr: |
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api",status=~"5.."}[30m]))
+          /
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[30m]))
+      - record: job:error_rate:ratio1h
+        expr: |
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api",status=~"5.."}[1h]))
+          /
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[1h]))
+      - record: job:error_rate:ratio6h
+        expr: |
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api",status=~"5.."}[6h]))
+          /
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[6h]))
+
+      # API fora do ar: nenhum alvo up por 2 minutos
+      - alert: APIForaDoAr
+        expr: |
+          absent(up{job="payments-api"} == 1)
+          or
+          sum by (job) (up{job="payments-api"} == 1) == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "API de pagamentos fora do ar"
+          description: >
+            Nenhum alvo do job payments-api está respondendo (up == 1)
+            por 2 minutos. A API pode estar inacessível ou o serviço
+            está parado.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"
+
+      # Erro 5xx acima de 1% (5 min) com volume mínimo de 0,1 req/s
+      - alert: Erro5xxElevado
+        expr: |
+          job:error_rate:ratio5m > 0.01
+          and on (namespace)
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[5m])) >= 0.1
+        for: 5m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "Taxa de erros 5xx acima de 1%"
+          description: >
+            A taxa de respostas 5xx está em {{ $value | humanizePercentage }}
+            nos últimos 5 minutos, com volume mínimo de 0,1 req/s.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+      # p95 acima de 500 ms
+      - alert: LatenciaP95Alta
+        expr: |
+          histogram_quantile(0.95, sum by (le, namespace, uri) (job:http_server_requests_seconds_bucket:rate5m)) > 0.5
+          and on (namespace, uri)
+          sum by (namespace, uri) (job:http_server_requests_count:rate5m) >= 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Latência p95 acima de 500 ms"
+          description: >
+            A latência p95 está em {{ $value }}s no endpoint {{ $labels.uri }}
+            nos últimos 5 minutos.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+      # SLO 99.9% burn rate - crítico: 14.4x em 5m e 1h
+      - alert: SLOBurnRateCritico
+        expr: |
+          job:error_rate:ratio5m > 14.4 * (1 - 0.999)
+          and on (namespace)
+          job:error_rate:ratio1h > 14.4 * (1 - 0.999)
+          and on (namespace)
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[5m])) >= 0.1
+        for: 5m
+        labels:
+          severity: critical
+          team: payments
+        annotations:
+          summary: "SLO burn rate crítico (14.4x) detectado"
+          description: >
+            Burn rate crítico de 14.4x detectado nas janelas de 5m e 1h.
+            A taxa de erros atual pode consumir o error budget rapidamente.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+      # SLO 99.9% burn rate - aviso: 6x em 30m e 6h
+      - alert: SLOBurnRateAviso
+        expr: |
+          job:error_rate:ratio30m > 6 * (1 - 0.999)
+          and on (namespace)
+          job:error_rate:ratio6h > 6 * (1 - 0.999)
+          and on (namespace)
+          sum by (namespace) (rate(http_server_requests_seconds_count{application="payments-api"}[30m])) >= 0.1
+        for: 5m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "SLO burn rate elevado (6x) detectado"
+          description: >
+            Burn rate de 6x detectado nas janelas de 30m e 6h.
+            Monitore o error budget e investigue se a tendência continua.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+      # Pool Hikari saturado
+      - alert: HikariPoolSaturado
+        expr: |
+          (
+            hikaricp_connections_active{application="payments-api"}
+            /
+            hikaricp_connections_max{application="payments-api"}
+          ) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          team: payments
+        annotations:
+          summary: "Pool de conexões Hikari acima de 90%"
+          description: >
+            O pool de conexões Hikari está com {{ $value | humanizePercentage }}
+            de utilização.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"

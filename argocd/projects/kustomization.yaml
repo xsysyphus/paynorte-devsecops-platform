@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - dev.yaml
   - platform.yaml
+  - observability.yaml

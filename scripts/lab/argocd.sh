@@ -26,7 +26,7 @@ PUBLIC_REPO=https://github.com/xsysyphus/paynorte-devsecops-platform.git
 LAB_REPO=git://lab-git.argocd.svc.cluster.local/paynorte.git
 PUSH_IMAGE=localhost:5001/paynorte-payments-api
 IMAGE=paynorte-registry.localhost:5000/paynorte-payments-api
-APPLICATIONS=(admission-native kyverno-policies payments-api-dev)
+APPLICATIONS=(admission-native kyverno-policies payments-api-dev observability)
 ARGO=(kubectl --namespace argocd)
 
 kubectl get --raw /readyz >/dev/null 2>&1 || { echo "cluster fora do ar: rode scripts/lab/cluster.sh up" >&2; exit 2; }
@@ -95,14 +95,14 @@ require_signature() {
 promote() {
   local digest=${1:-}
   [[ $digest =~ ^sha256:[0-9a-f]{64}$ && $digest != sha256:0000000000* ]] || { echo "informe o digest da imagem" >&2; exit 2; }
-  if [[ -n "$(git status --porcelain -- kubernetes kyverno)" ]]; then
-    echo "há mudanças sem commit nos manifests ou nas políticas" >&2
+  if [[ -n "$(git status --porcelain -- kubernetes kyverno observability)" ]]; then
+    echo "há mudanças sem commit nos manifests, nas políticas ou na observabilidade" >&2
     exit 2
   fi
   require_signature "$digest"
   open_gitops
-  rm -rf "${GITOPS:?}/kubernetes" "${GITOPS:?}/kyverno"
-  git archive HEAD kubernetes kyverno/native kyverno/policies | tar -x -C "$GITOPS"
+  rm -rf "${GITOPS:?}/kubernetes" "${GITOPS:?}/kyverno" "${GITOPS:?}/observability"
+  git archive HEAD kubernetes kyverno/native kyverno/policies observability | tar -x -C "$GITOPS"
   python3 -B scripts/lab/set_digest.py "$GITOPS/kubernetes/overlays/dev/kustomization.yaml" "$IMAGE" "$digest"
   kubectl kustomize "$GITOPS/kubernetes/overlays/dev" >/dev/null
   publish "chore(dev): promove payments-api ${digest:7:12}"
@@ -124,6 +124,15 @@ rollback() {
   publish "revert: volta ao estado de ${target:0:7}"
 }
 
+# A senha do Grafana nasce aqui, fica em lab-secrets e nunca passa pelo Git nem pelo terminal.
+grafana_secret() {
+  local file="$SECRETS/grafana-admin-password"
+  [[ -s $file ]] || openssl rand -base64 24 | tr -d '\n' > "$file"
+  kubectl create namespace observability --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
+  kubectl --namespace observability create secret generic grafana-admin --from-file=password="$file" \
+    --dry-run=client --output yaml | kubectl apply --filename - >/dev/null
+}
+
 install() {
   local digest
   digest="$(kubectl --namespace paynorte-dev get deployment payments-api \
@@ -143,7 +152,8 @@ install() {
   promote "${digest##*@}"
 
   echo "### Projetos e aplicações"
-  for file in argocd/projects/{dev,platform}.yaml argocd/applications/{dev,platform}.yaml; do
+  grafana_secret
+  for file in argocd/projects/{dev,platform,observability}.yaml argocd/applications/{dev,platform,observability}.yaml; do
     grep -qF "$PUBLIC_REPO" "$file" || { echo "repositório inesperado em $file" >&2; exit 1; }
     sed "s#$PUBLIC_REPO#$LAB_REPO#" "$file" | kubectl apply --filename -
   done

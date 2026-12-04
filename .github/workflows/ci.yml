@@ -43,6 +43,19 @@ jobs:
           tools: trivy kubectl
       - name: Construir a imagem, sem publicar
         run: docker buildx build --load --tag "$IMAGE" "$CONTEXT"
+      # o ataque simulado usa esta mesma imagem, sem construir de novo
+      - name: Guardar a imagem da API para o ataque simulado
+        if: matrix.name == 'payments-api'
+        run: docker save "$IMAGE" | gzip -1 > "$RUNNER_TEMP/imagem.tar.gz"
+      - name: Enviar a imagem ao ataque simulado
+        if: matrix.name == 'payments-api'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: imagem-payments-api
+          path: ${{ runner.temp }}/imagem.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
       - name: "Varredura com Trivy: imagem e lista de componentes (SBOM)"
         run: |
           security/scripts/scan.sh image reports "$IMAGE"
@@ -72,11 +85,60 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # A API sobe com um PostgreSQL de verdade e o OWASP ZAP ataca as rotas da especificação, com um token válido.
+  dast:
+    name: "Ataque simulado: ZAP e gate"
+    if: always()
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    env:
+      IMAGE: localhost/paynorte-payments-api:ci
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Carregar a imagem da API construída neste CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name imagem-payments-api --dir "$RUNNER_TEMP/imagem"
+          gunzip --stdout "$RUNNER_TEMP/imagem/imagem.tar.gz" | docker load --quiet
+      - name: "Ataque com o OWASP ZAP: API, PostgreSQL e token reais"
+        run: |
+          security/scripts/dast.sh "$IMAGE" reports
+          python3 security/gate/ci_summary.py scan --check 7 --reports reports
+      # fica sozinho na etapa: o resultado dela é o código de saída do gate
+      - name: "Decisão do gate: gate.py com as regras de gate.toml"
+        run: >-
+          python3 security/gate/gate.py --stage dast --reports reports --output reports/gate-dast.json
+          --commit "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+      - name: Ler a decisão
+        id: titles
+        if: always()
+        shell: bash
+        run: python3 security/gate/ci_summary.py titles --checks 7 --reports reports | tee -a "$GITHUB_OUTPUT"
+      - name: "7. Ataque simulado (ZAP) → ${{ steps.titles.outputs.check7 || 'Sem resultado' }}"
+        if: always()
+        run: python3 security/gate/ci_summary.py gate --check 7 --reports reports
+      - name: Guardar os relatórios por 30 dias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-dast-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30
+
   # Lê código e relatórios do PR, que não são confiáveis, e por isso não pode escrever no repositório.
   report:
     name: Preparar os checks e o comentário
     if: always()
-    needs: [verify, image]
+    needs: [verify, image, dast]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -90,7 +152,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Juntar os relatórios e montar os 7 checks
+      - name: Juntar os relatórios e montar os 8 checks
         id: report
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,11 +207,11 @@ jobs:
         run: |
           # só aceita os nomes numerados: um relatório não consegue criar um "Resultado final" falso
           jq --compact-output --arg sha "$HEAD_SHA" '.[]
-            | select((.name | test("^[1-7][.] ")) and (.conclusion == "success" or .conclusion == "failure"))
+            | select((.name | test("^[1-8][.] ")) and (.conclusion == "success" or .conclusion == "failure"))
             | {name, head_sha: $sha, status: "completed", conclusion,
                output: {title: .title[0:200], summary: .summary[0:65000], annotations: .annotations[0:50]}}' \
             report/checks.json > checks.jsonl
-          [[ $(wc -l < checks.jsonl) -eq 7 ]]
+          [[ $(wc -l < checks.jsonl) -eq 8 ]]
           while IFS= read -r check; do
             gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input - \
               --jq '"Check \(.name[0:1]): \(.conclusion), \(.html_url)"' <<< "$check"
@@ -191,7 +253,7 @@ jobs:
   final:
     name: Resultado final
     if: always()
-    needs: [verify, image, report]
+    needs: [verify, image, dast, report]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -202,17 +264,19 @@ jobs:
           RESULTS: ${{ needs.report.outputs.results }}
         run: jq --raw-output '.[] | "- " + .' <<< "$RESULTS" || echo "lista não disponível"
       # um job pulado ou cancelado também reprova: a proteção da branch trataria "pulado" como sucesso
-      - name: "Decisão: ${{ needs.verify.result == 'success' && needs.image.result == 'success' && 'aprovado, pode integrar' || 'reprovado, integração bloqueada' }}"
+      - name: "Decisão: ${{ needs.verify.result == 'success' && needs.image.result == 'success' && needs.dast.result == 'success' && 'aprovado, pode integrar' || 'reprovado, integração bloqueada' }}"
         if: always()
         env:
           VERIFY: ${{ needs.verify.result }}
           IMAGE: ${{ needs.image.result }}
+          DAST: ${{ needs.dast.result }}
         run: |
           echo "Código e testes: $VERIFY"
           echo "Imagens: $IMAGE"
-          if [[ $VERIFY == success && $IMAGE == success ]]; then
-            echo "::notice title=Resultado final%3A aprovado::Código, testes e imagens passaram."
+          echo "Ataque simulado: $DAST"
+          if [[ $VERIFY == success && $IMAGE == success && $DAST == success ]]; then
+            echo "::notice title=Resultado final%3A aprovado::Código, testes, imagens e ataque simulado passaram."
           else
-            echo "::error title=Resultado final%3A reprovado::Código e testes: $VERIFY. Imagens: $IMAGE. Veja a origem nos checks de 1 a 7."
+            echo "::error title=Resultado final%3A reprovado::Código e testes: $VERIFY. Imagens: $IMAGE. Ataque simulado: $DAST. Veja a origem nos checks de 1 a 8."
             exit 1
           fi

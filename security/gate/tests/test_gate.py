@@ -328,6 +328,8 @@ def test_exposed_secret_cannot_be_accepted_as_risk(run_gate: Gate) -> None:
         ('"semgrep.json" = "semgrep"', ""),
         ('"trivy-image.json" = "trivy"', ""),
         ("[reports.image]", "[reports.outra]"),
+        ('"zap.json" = "zap"', ""),
+        ("[reports.dast]", "[reports.ataque]"),
         ('"gitleaks.json"', '"../gitleaks.json"'),
         ("[severity]", "[severity"),
     ],
@@ -366,3 +368,48 @@ def test_repository_files_are_valid() -> None:
     gate.validate_exception(
         gate.GateException(**(raw | {"approved_by": tuple(raw["approved_by"])})), policy, date(2026, 1, 1)
     )
+
+
+def zap(*alerts: dict[str, Any]) -> dict[str, Any]:
+    return {"@version": "2.17.1", "site": [{"@name": "http://api:8080", "alerts": list(alerts)}]}
+
+
+def alert(risk: str, rule: str = "40018", *uris: str) -> dict[str, Any]:
+    instances = [{"uri": uri, "method": "GET"} for uri in uris or ("http://api:8080/api/v1/payments?page=1",)]
+    return {"pluginid": rule, "alertRef": rule, "name": f"regra {rule}", "riskcode": risk, "instances": instances}
+
+
+def test_dast_stage_blocks_high_risk_and_warns_on_the_rest(run_gate: Gate) -> None:
+    run_gate.stage = "dast"
+    run_gate.reports = {"zap.json": zap(alert("1"), alert("2", "10049"), alert("0", "10109"))}
+    code, result, _ = run_gate.run()
+    assert code == 0
+    assert sorted(item["severity"] for item in result["warnings"]) == ["low", "medium"]
+    run_gate.reports = {"zap.json": zap(alert("3"))}
+    code, result, _ = run_gate.run()
+    assert code == 1
+    assert [(item["tool"], item["category"], item["component"]) for item in result["blocked"]] == [
+        ("zap", "dast", "GET /api/v1/payments")
+    ]
+
+
+def test_dast_finding_is_one_per_rule_and_route_without_the_query(run_gate: Gate) -> None:
+    uris = ("http://api:8080/api/v1/payments?page=1", "http://api:8080/api/v1/payments?=&size=20#x")
+    findings = gate.parse_zap(zap(alert("1", "100000", *uris)))
+    assert [(item.id, item.component) for item in findings] == [("100000", "GET /api/v1/payments")]
+
+
+def test_dast_unknown_risk_counts_as_high() -> None:
+    assert [item.severity for item in gate.parse_zap(zap(alert("9")))] == ["high"]
+
+
+@pytest.mark.parametrize("report", [[], {"site": "x"}, {"site": []}, zap({"riskcode": "3", "instances": []})])
+def test_invalid_zap_report_fails_closed(run_gate: Gate, report: Any) -> None:
+    run_gate.stage = "dast"
+    run_gate.reports = {"zap.json": report}
+    assert run_gate.run()[0] == 2
+
+
+def test_dast_stage_needs_the_zap_report(run_gate: Gate) -> None:
+    run_gate.stage = "dast"
+    assert run_gate.run()[0] == 2

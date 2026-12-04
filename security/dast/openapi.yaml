@@ -1,0 +1,72 @@
+# Rotas que o ZAP ataca. O endereço é trocado pelo do container da API na hora da varredura.
+openapi: 3.0.3
+info:
+  title: PayNorte payments-api
+  version: 1.0.0
+servers:
+  - url: http://api:8080
+security:
+  - bearer: []
+paths:
+  /api/v1/pix/keys/lookup:
+    post:
+      summary: Consulta uma chave Pix
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PixKeyLookupRequest" }
+      responses:
+        "200": { description: Chave encontrada }
+        "404": { description: Chave inexistente }
+        "429": { description: Balde antivarredura esgotado }
+  /api/v1/payments:
+    post:
+      summary: Cria um pagamento
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, format: uuid, example: 3f2c9a4e-8d1b-4c7a-9e55-2b6f0d4a1c93 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreatePaymentRequest" }
+      responses:
+        "201": { description: Pagamento criado }
+        "200": { description: Repetição com a mesma chave de idempotência }
+    get:
+      summary: Lista os pagamentos do cliente
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, maximum: 1000, example: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, example: 20 } }
+      responses:
+        "200": { description: Página de pagamentos }
+  /api/v1/payments/{id}:
+    get:
+      summary: Consulta um pagamento do cliente
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid, example: 3f2c9a4e-8d1b-4c7a-9e55-2b6f0d4a1c93 }
+      responses:
+        "200": { description: Pagamento }
+        "404": { description: Pagamento inexistente ou de outro cliente }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    PixKeyLookupRequest:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string, maxLength: 77, example: ana.lima@example.com }
+    CreatePaymentRequest:
+      type: object
+      required: [pixKey, amount]
+      properties:
+        pixKey: { type: string, maxLength: 77, example: ana.lima@example.com }
+        amount: { type: number, minimum: 0.01, maximum: 100000, example: 10.5 }
+        description: { type: string, maxLength: 140, example: aluguel }

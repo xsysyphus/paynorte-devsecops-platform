@@ -24,7 +24,7 @@ class Principal(BaseModel):
     token_sha256: Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 
     @model_validator(mode="after")
-    def reviewer_is_human(self) -> "Principal":
+    def reviewer_is_human(self) -> Principal:
         if self.role is Role.REVIEWER and self.kind != "human":
             raise ValueError("a revisão é exclusiva de pessoas")
         return self

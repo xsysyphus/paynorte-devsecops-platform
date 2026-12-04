@@ -1,0 +1,29 @@
+# Prometheus, Alertmanager e Grafana. A única permissão no cluster inteiro é a leitura de nós e pods que o Prometheus e
+# o kube-state-metrics precisam para descobrir os alvos.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: paynorte-observability
+  namespace: argocd
+spec:
+  description: Observabilidade da plataforma
+  sourceRepos:
+    - https://github.com/xsysyphus/paynorte-devsecops-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: observability
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace, name: observability }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRole, name: paynorte-* }
+    - { group: rbac.authorization.k8s.io, kind: ClusterRoleBinding, name: paynorte-* }
+  # Secret fica de fora: a senha do Grafana é criada no cluster e nunca vai para o Git
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: Service }
+    - { group: "", kind: ServiceAccount }
+    - { group: apps, kind: Deployment }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+  orphanedResources:
+    warn: true
+    ignore:
+      - { group: "", kind: Secret, name: grafana-admin }

@@ -1,0 +1,84 @@
+groups:
+  - name: platform
+    rules:
+      # Recording rule auxiliar
+      - record: platform:container_resource_limits_memory_bytes
+        expr: kube_pod_container_resource_limits{resource="memory", unit="bytes"}
+
+      # OOMKilled: combina last_terminated_reason com increase de restarts em 10m
+      - alert: OOMKilled
+        expr: |
+          (
+            kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}
+            == 1
+          )
+          and on(namespace, pod, container)
+          increase(kube_pod_container_status_restarts_total[10m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Container terminado por OOMKilled"
+          description: >
+            O container {{ $labels.container }} no pod {{ $labels.pod }}
+            (namespace {{ $labels.namespace }}) foi terminado por falta de memória
+            e reiniciou nos últimos 10 minutos.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/oomkilled.md"
+
+      # Memória do container acima de 85% do limite
+      - alert: MemoriaContainerAlta
+        expr: |
+          (
+            container_memory_working_set_bytes{container!="", container!="POD"}
+            / on(namespace, pod, container)
+            kube_pod_container_resource_limits{resource="memory", unit="bytes"}
+          ) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Memória do container acima de 85% do limite"
+          description: >
+            O container {{ $labels.container }} (pod {{ $labels.pod }},
+            namespace {{ $labels.namespace }}) está usando
+            {{ $value | humanizePercentage }} do limite de memória.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/oomkilled.md"
+
+      # Throttling de CPU acima de 25%
+      - alert: CPUThrottlingAlto
+        expr: |
+          (
+            rate(container_cpu_cfs_throttled_periods_total{container!="", container!="POD"}[5m])
+            /
+            rate(container_cpu_cfs_periods_total{container!="", container!="POD"}[5m])
+          ) > 0.25
+        for: 5m
+        labels:
+          severity: warning
+          team: platform
+        annotations:
+          summary: "Throttling de CPU acima de 25%"
+          description: >
+            O container {{ $labels.container }} (pod {{ $labels.pod }},
+            namespace {{ $labels.namespace }}) está com
+            {{ $value | humanizePercentage }} de períodos throttled.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/oomkilled.md"
+
+      # Réplicas abaixo do esperado
+      - alert: ReplicasAbaixoEsperado
+        expr: |
+          kube_deployment_status_replicas_available
+          <
+          kube_deployment_spec_replicas
+        for: 5m
+        labels:
+          severity: critical
+          team: platform
+        annotations:
+          summary: "Réplicas disponíveis abaixo do especificado"
+          description: >
+            O deployment {{ $labels.deployment }} (namespace {{ $labels.namespace }})
+            tem menos réplicas disponíveis do que o especificado.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"

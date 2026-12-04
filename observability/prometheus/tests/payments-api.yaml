@@ -1,0 +1,356 @@
+rule_files:
+  - ../rules/payments-api.yaml
+
+evaluation_interval: 1m
+
+tests:
+  # ==================== Erro5xxElevado ====================
+  - name: Erro5xxElevado - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 60 120 180 240 300 360 420 480 540 600 660 720 780 840
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.01"}'
+        values: 0 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.05"}'
+        values: 0 100 100 100 100 100 100 100 100 100 100 100 100 100 100
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.1"}'
+        values: 0 200 200 200 200 200 200 200 200 200 200 200 200 200 200
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.5"}'
+        values: 0 400 800 1200 1600 2000 2400 2800 3200 3600 4000 4400 4800 5200 5600
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="1.0"}'
+        values: 0 500 1000 1500 2000 2500 3000 3500 4000 4500 5000 5500 6000 6500 7000
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="+Inf"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400
+      # erros 5xx: ~5% do tráfego (acima de 1%)
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR"}'
+        values: 0 30 60 90 120 150 180 210 240 270 300 330 360 390 420
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR"}'
+        values: 0 3 6 9 12 15 18 21 24 27 30 33 36 39 42
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.01"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.05"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.1"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.5"}'
+        values: 0 10 20 30 40 50 60 70 80 90 100 110 120 130 140
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="1.0"}'
+        values: 0 20 40 60 80 100 120 140 160 180 200 220 240 260 280
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="+Inf"}'
+        values: 0 30 60 90 120 150 180 210 240 270 300 330 360 390 420
+    alert_rule_test:
+      - alertname: Erro5xxElevado
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: payments
+            exp_annotations:
+              summary: "Taxa de erros 5xx acima de 1%"
+              description: "A taxa de respostas 5xx está em 4.762% nos últimos 5 minutos, com volume mínimo de 0,1 req/s.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+  - name: Erro5xxElevado - não deve disparar com taxa normal
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 60 120 180 240 300 360 420 480 540 600 660 720 780 840
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.01"}'
+        values: 0 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.05"}'
+        values: 0 100 100 100 100 100 100 100 100 100 100 100 100 100 100
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.1"}'
+        values: 0 200 200 200 200 200 200 200 200 200 200 200 200 200 200
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.5"}'
+        values: 0 400 800 1200 1600 2000 2400 2800 3200 3600 4000 4400 4800 5200 5600
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="1.0"}'
+        values: 0 500 1000 1500 2000 2500 3000 3500 4000 4500 5000 5500 6000 6500 7000
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="+Inf"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400
+      # erros 5xx: ~0.5% (abaixo de 1%)
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR"}'
+        values: 0 3 6 9 12 15 18 21 24 27 30 33 36 39 42
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR"}'
+        values: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.01"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.05"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.1"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="0.5"}'
+        values: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="1.0"}'
+        values: 0 2 4 6 8 10 12 14 16 18 20 22 24 26 28
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="+Inf"}'
+        values: 0 3 6 9 12 15 18 21 24 27 30 33 36 39 42
+    alert_rule_test:
+      - alertname: Erro5xxElevado
+        eval_time: 15m
+        exp_alerts: []
+
+  - name: Erro5xxElevado - não deve disparar sem volume mínimo
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="+Inf"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR"}'
+        values: 0 3 6 9 12 15 18 21 24 27 30 33 36 39 42
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR"}'
+        values: 0 30 60 90 120 150 180 210 240 270 300 330 360 390 420
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="500",outcome="ERROR",le="+Inf"}'
+        values: 0 3 6 9 12 15 18 21 24 27 30 33 36 39 42
+    alert_rule_test:
+      - alertname: Erro5xxElevado
+        eval_time: 15m
+        exp_alerts: []
+
+  # ==================== LatenciaP95Alta ====================
+  - name: LatenciaP95Alta - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 30 60 90 120 150 180 210 240 270 300 330 360 390 420 450
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.01"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.05"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.1"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.5"}'
+        values: 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="1.0"}'
+        values: 0 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="+Inf"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+    alert_rule_test:
+      - alertname: LatenciaP95Alta
+        eval_time: 16m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: payments
+              uri: /api/payments
+            exp_annotations:
+              summary: "Latência p95 acima de 500 ms"
+              description: "A latência p95 está em 1s no endpoint /api/payments nos últimos 5 minutos.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+  - name: LatenciaP95Alta - não deve disparar com latência normal
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 30 60 90 120 150 180 210 240 270 300 330 360 390 420 450
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.01"}'
+        values: 0 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.05"}'
+        values: 0 180 360 540 720 900 1080 1260 1440 1620 1800 1980 2160 2340 2520 2700
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="0.1"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="GET",uri="/api/payments",status="200",outcome="SUCCESS",le="+Inf"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+    alert_rule_test:
+      - alertname: LatenciaP95Alta
+        eval_time: 16m
+        exp_alerts: []
+
+  - name: LatenciaP95Alta - não deve disparar com baixo volume
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="payments-api",method="POST",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+      - series: 'http_server_requests_seconds_sum{application="payments-api",method="POST",uri="/api/payments",status="200",outcome="SUCCESS"}'
+        values: 0 30 60 90 120 150 180 210 240 270 300 330 360 390 420 450
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="POST",uri="/api/payments",status="200",outcome="SUCCESS",le="0.01"}'
+        values: 0 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="POST",uri="/api/payments",status="200",outcome="SUCCESS",le="0.05"}'
+        values: 0 180 360 540 720 900 1080 1260 1440 1620 1800 1980 2160 2340 2520 2700
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="POST",uri="/api/payments",status="200",outcome="SUCCESS",le="0.1"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+      - series: 'http_server_requests_seconds_bucket{application="payments-api",method="POST",uri="/api/payments",status="200",outcome="SUCCESS",le="+Inf"}'
+        values: 0 200 400 600 800 1000 1200 1400 1600 1800 2000 2200 2400 2600 2800 3000
+    alert_rule_test:
+      - alertname: LatenciaP95Alta
+        eval_time: 16m
+        exp_alerts: []
+
+  # ==================== HikariPoolSaturado ====================
+  - name: HikariPoolSaturado - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'hikaricp_connections_active{application="payments-api",pool="HikariPool-1"}'
+        values: 8 9 10 9 10 10 10 10 10 10 10 10 10 10 10 10
+      - series: 'hikaricp_connections_max{application="payments-api",pool="HikariPool-1"}'
+        values: 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10
+    alert_rule_test:
+      - alertname: HikariPoolSaturado
+        eval_time: 16m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: payments
+              application: payments-api
+              pool: HikariPool-1
+            exp_annotations:
+              summary: "Pool de conexões Hikari acima de 90%"
+              description: "O pool de conexões Hikari está com 100% de utilização.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"
+
+  - name: HikariPoolSaturado - não deve disparar com uso normal
+    interval: 1m
+    input_series:
+      - series: 'hikaricp_connections_active{application="payments-api",pool="HikariPool-1"}'
+        values: 1 2 3 2 3 3 3 3 2 2 1 2 3 2 1 2
+      - series: 'hikaricp_connections_max{application="payments-api",pool="HikariPool-1"}'
+        values: 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10 10
+    alert_rule_test:
+      - alertname: HikariPoolSaturado
+        eval_time: 16m
+        exp_alerts: []
+
+  # ==================== APIForaDoAr ====================
+  - name: APIForaDoAr - deve disparar com alvo down
+    interval: 1m
+    input_series:
+      - series: 'up{job="payments-api",instance="payments-api-1:8080"}'
+        values: 1 1 1 1 1 0 0 0 0 0
+    alert_rule_test:
+      - alertname: APIForaDoAr
+        eval_time: 10m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: payments
+            exp_annotations:
+              summary: "API de pagamentos fora do ar"
+              description: "Nenhum alvo do job payments-api está respondendo (up == 1) por 2 minutos. A API pode estar inacessível ou o serviço está parado.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"
+
+  - name: APIForaDoAr - deve disparar com série ausente
+    interval: 1m
+    # sem nenhuma série up -> absent(up{job="payments-api"} == 1) dispara
+    alert_rule_test:
+      - alertname: APIForaDoAr
+        eval_time: 8m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: payments
+            exp_annotations:
+              summary: "API de pagamentos fora do ar"
+              description: "Nenhum alvo do job payments-api está respondendo (up == 1) por 2 minutos. A API pode estar inacessível ou o serviço está parado.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"
+
+  - name: APIForaDoAr - não deve disparar com alvo no ar sem tráfego
+    interval: 1m
+    input_series:
+      - series: 'up{job="payments-api",instance="payments-api-1:8080"}'
+        values: 1 1 1 1 1 1 1 1 1 1
+    alert_rule_test:
+      - alertname: APIForaDoAr
+        eval_time: 10m
+        exp_alerts: []
+
+  - name: APIForaDoAr - não deve disparar com 1 de 2 réplicas fora
+    interval: 1m
+    input_series:
+      - series: 'up{job="payments-api",instance="payments-api-1:8080"}'
+        values: 1 1 1 1 1 1 1 1 1 1
+      - series: 'up{job="payments-api",instance="payments-api-2:8080"}'
+        values: 1 1 1 1 1 0 0 0 0 0
+    alert_rule_test:
+      - alertname: APIForaDoAr
+        eval_time: 10m
+        exp_alerts: []
+
+  # ==================== SLOBurnRateCritico ====================
+  # Limiar: 14.4 * 0.001 = 0.0144 (1.44%)
+  # Precisa ter erro elevado nas janelas de 5m e 1h
+  - name: SLOBurnRateCritico - deve disparar
+    interval: 1m
+    input_series:
+      # sucesso: 980/s (cresce 58800/min)
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="200"}'
+        values: 0 58800 117600 176400 235200 294000 352800 411600 470400 529200 588000 646800 705600 764400 823200 882000 940800 999600 1058400 1117200 1176000 1234800 1293600 1352400 1411200 1470000 1528800 1587600 1646400 1705200 1764000 1822800 1881600 1940400 1999200 2058000 2116800 2175600 2234400 2293200 2352000 2410800 2469600 2528400 2587200 2646000 2704800 2763600 2822400 2881200 2940000 2998800 3057600 3116400 3175200 3234000 3292800 3351600 3410400 3469200 3528000 3586800 3645600 3704400 3763200 3822000 3880800 3939600 3998400 4057200 4116000
+      # erro: 20/s (cresce 1200/min) -> 20/(980+20) = 2% > 1.44%
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="500"}'
+        values: 0 1200 2400 3600 4800 6000 7200 8400 9600 10800 12000 13200 14400 15600 16800 18000 19200 20400 21600 22800 24000 25200 26400 27600 28800 30000 31200 32400 33600 34800 36000 37200 38400 39600 40800 42000 43200 44400 45600 46800 48000 49200 50400 51600 52800 54000 55200 56400 57600 58800 60000 61200 62400 63600 64800 66000 67200 68400 69600 70800 72000 73200 74400 75600 76800 78000 79200 80400 81600 82800 84000
+    alert_rule_test:
+      - alertname: SLOBurnRateCritico
+        eval_time: 71m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: payments
+            exp_annotations:
+              summary: "SLO burn rate crítico (14.4x) detectado"
+              description: "Burn rate crítico de 14.4x detectado nas janelas de 5m e 1h. A taxa de erros atual pode consumir o error budget rapidamente.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+  # Pico curto de erros: erro elevado na janela de 5m mas baixo na de 1h -> NÃO dispara
+  # Nos últimos 20 minutos, erro alto. Mas na janela de 1h, a média é baixa.
+  - name: SLOBurnRateCritico - não deve disparar com pico curto
+    interval: 1m
+    input_series:
+      # sucesso constante: 980/s
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="200"}'
+        values: 0 58800 117600 176400 235200 294000 352800 411600 470400 529200 588000 646800 705600 764400 823200 882000 940800 999600 1058400 1117200 1176000 1234800 1293600 1352400 1411200 1470000 1528800 1587600 1646400 1705200 1764000 1822800 1881600 1940400 1999200 2058000 2116800 2175600 2234400 2293200 2352000 2410800 2469600 2528400 2587200 2646000 2704800 2763600 2822400 2881200 2940000 2998800 3057600 3116400 3175200 3234000 3292800 3351600 3410400 3469200 3528000 3586800 3645600 3704400 3763200 3822000 3880800 3939600 3998400 4057200 4116000
+      # erro: baseline 2/s, pico 30/s nos últimos 10 min
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="500"}'
+        values: 0 120 240 360 480 600 720 840 960 1080 1200 1320 1440 1560 1680 1800 1920 2040 2160 2280 2400 2520 2640 2760 2880 3000 3120 3240 3360 3480 3600 3720 3840 3960 4080 4200 4320 4440 4560 4680 4800 4920 5040 5160 5280 5400 5520 5640 5760 5880 6000 6120 6240 6360 6480 6600 6720 6840 6960 7080 7200 9000 10800 12600 14400 16200 18000 19800 21600 23400 25200
+    alert_rule_test:
+      - alertname: SLOBurnRateCritico
+        eval_time: 71m
+        exp_alerts: []
+
+  # ==================== SLOBurnRateAviso ====================
+  # Limiar: 6 * 0.001 = 0.006 (0.6%)
+  # Precisa ter erro elevado nas janelas de 30m e 6h
+  - name: SLOBurnRateAviso - deve disparar
+    interval: 1m
+    input_series:
+      # sucesso: 980/s
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="200"}'
+        values: 0 58800 117600 176400 235200 294000 352800 411600 470400 529200 588000 646800 705600 764400 823200 882000 940800 999600 1058400 1117200 1176000 1234800 1293600 1352400 1411200 1470000 1528800 1587600 1646400 1705200 1764000 1822800 1881600 1940400 1999200 2058000 2116800 2175600 2234400 2293200 2352000 2410800 2469600 2528400 2587200 2646000 2704800 2763600 2822400 2881200 2940000 2998800 3057600 3116400 3175200 3234000 3292800 3351600 3410400 3469200 3528000 3586800 3645600 3704400 3763200 3822000 3880800 3939600 3998400 4057200 4116000
+      # erro: 10/s (1%) -> 10/(980+10) = 1.01% > 0.6%
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="500"}'
+        values: 0 600 1200 1800 2400 3000 3600 4200 4800 5400 6000 6600 7200 7800 8400 9000 9600 10200 10800 11400 12000 12600 13200 13800 14400 15000 15600 16200 16800 17400 18000 18600 19200 19800 20400 21000 21600 22200 22800 23400 24000 24600 25200 25800 26400 27000 27600 28200 28800 29400 30000 30600 31200 31800 32400 33000 33600 34200 34800 35400 36000 36600 37200 37800 38400 39000 39600 40200 40800 41400 42000
+    alert_rule_test:
+      - alertname: SLOBurnRateAviso
+        eval_time: 71m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: payments
+            exp_annotations:
+              summary: "SLO burn rate elevado (6x) detectado"
+              description: "Burn rate de 6x detectado nas janelas de 30m e 6h. Monitore o error budget e investigue se a tendência continua.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/latencia-erros.md"
+
+  # Pico curto: erro alto nos últimos 30m mas baixo nas 6h -> NÃO dispara
+  - name: SLOBurnRateAviso - não deve disparar com pico curto
+    interval: 1m
+    input_series:
+      # sucesso constante: 980/s
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="200"}'
+        values: 0 58800 117600 176400 235200 294000 352800 411600 470400 529200 588000 646800 705600 764400 823200 882000 940800 999600 1058400 1117200 1176000 1234800 1293600 1352400 1411200 1470000 1528800 1587600 1646400 1705200 1764000 1822800 1881600 1940400 1999200 2058000 2116800 2175600 2234400 2293200 2352000 2410800 2469600 2528400 2587200 2646000 2704800 2763600 2822400 2881200 2940000 2998800 3057600 3116400 3175200 3234000 3292800 3351600 3410400 3469200 3528000 3586800 3645600 3704400 3763200 3822000 3880800 3939600 3998400 4057200 4116000 4174800 4233600 4292400 4351200 4410000 4468800 4527600 4586400 4645200 4704000
+      # erro: baseline 0.1/s, pico 15/s nos últimos 30 min
+      - series: 'http_server_requests_seconds_count{application="payments-api",status="500"}'
+        values: 0 6 12 18 24 30 36 42 48 54 60 66 72 78 84 90 96 102 108 114 120 126 132 138 144 150 156 162 168 174 180 186 192 198 204 210 216 222 228 234 240 246 252 258 264 270 276 282 288 294 300 1200 2100 3000 3900 4800 5700 6600 7500 8400 9300 10200 11100 12000 12900 13800 14700 15600 16500 17400 18300 19200 20100 21000 21900 22800 23700 24600 25500 26400 27300
+    alert_rule_test:
+      - alertname: SLOBurnRateAviso
+        eval_time: 81m
+        exp_alerts: []

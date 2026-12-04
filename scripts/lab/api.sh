@@ -11,14 +11,14 @@ ready_pod() {
 
 base64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
 
-# token <arquivo de saída> <chave privada> <cliente> <escopos>: grava o cabeçalho HTTP com um token de 10 minutos
+# token <arquivo de saída> <chave privada> <cliente> <escopos> [PF|PJ]: grava o cabeçalho HTTP com um token de 10 minutos
 token() {
   local now header claims
   now="$(date +%s)"
   header="$(printf '{"alg":"RS256","typ":"JWT"}' | base64url)"
-  claims="$(jq -nc --arg sub "$3" --arg scope "$4" --argjson now "$now" \
+  claims="$(jq -nc --arg sub "$3" --arg scope "$4" --arg type "${5:-PF}" --argjson now "$now" \
     '{iss: "https://idp.paynorte.example", aud: "paynorte-payments-api", sub: $sub, scope: $scope,
-      customer_type: "PF", iat: $now, exp: ($now + 600)}' | base64url)"
+      customer_type: $type, iat: $now, exp: ($now + 600)}' | base64url)"
   printf 'Authorization: Bearer %s.%s.%s\n' "$header" "$claims" \
     "$(printf '%s.%s' "$header" "$claims" | openssl dgst -sha256 -sign "$2" | base64url)" > "$1"
 }
