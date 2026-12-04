@@ -24,7 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MARKER = "<!-- resumo-do-ci -->"
 SOURCE_JOB = "Código: varreduras e gate"
 IMAGE_JOB = "Imagem {}: varredura e gate"
-TESTS_CHECK = "7. Testes e validações"
+DAST_JOB = "Ataque simulado: ZAP e gate"
+TESTS_CHECK = "8. Testes e validações"
 MAX_ROWS = 20
 RESULTS = {"success": "Aprovado", "failure": "Reprovado", "cancelled": "Cancelado", "skipped": "Não executado"}
 SEVERITIES = {"critical": ("crítica", "críticas"), "high": ("alta", "altas"), "medium": ("média", "médias"),
@@ -39,13 +40,22 @@ class Scan:
     label: str
     purpose: str
     image: str = ""
+    dast: bool = False
+
+    @property
+    def stage(self) -> str:
+        return "dast" if self.dast else "image" if self.image else "source"
 
     @property
     def job(self) -> str:
+        if self.dast:
+            return DAST_JOB
         return IMAGE_JOB.format(self.image) if self.image else SOURCE_JOB
 
     @property
     def artifact(self) -> str:
+        if self.dast:
+            return "security-dast"
         return f"security-image-{self.image}" if self.image else "security-source"
 
 
@@ -58,6 +68,8 @@ SCANS = (
          "payments-api"),
     Scan("6. Imagem dos agentes de IA (Trivy)", "trivy-image.json", "trivy", "Trivy",
          "Falhas e segredos na imagem dos agentes de IA", "ai-security-intelligence"),
+    Scan("7. Ataque simulado (ZAP)", "zap.json", "zap", "OWASP ZAP",
+         "Ataques à API em execução, com banco e autenticação reais", dast=True),
 )  # fmt: skip
 
 # nome do job em verify.yml: ferramenta e o que ela confere
@@ -138,6 +150,8 @@ def read_json(path: Path) -> Any:
 def tool_version(tool: str, data: Any) -> str:
     if tool == "semgrep":
         return str(data.get("version", ""))
+    if tool == "zap":
+        return str(data.get("@version", ""))
     lock = (ROOT / "scripts" / "tools.lock").read_text(encoding="utf-8")
     found = re.search(rf"^{tool}\|([^|]+)\|", lock, flags=re.M)
     return found[1] if found else ""
@@ -159,6 +173,8 @@ def rule(item: dict[str, Any]) -> str:
         return "Segredo sempre bloqueia"
     if item["severity"] == "critical":
         return "Falha crítica sempre bloqueia, salvo exceção válida"
+    if item["severity"] == "high" and item["category"] == "dast":
+        return "Falha alta encontrada no ataque sempre bloqueia"
     if item["severity"] == "high" and item["category"] != "vulnerability":
         return "Falha alta em código ou configuração sempre bloqueia"
     if item["severity"] == "high" and item["fixed_version"]:
@@ -217,6 +233,10 @@ def scope(scan: Scan, data: Any) -> str:
         return "Todo o histórico do Git"
     if scan.tool == "semgrep":
         return plural(len(data["paths"]["scanned"]), "arquivo", "arquivos")
+    if scan.tool == "zap":
+        # sem o esquema, o endereço não vira link nem é quebrado pelo safe()
+        sites = ", ".join(cell(re.sub(r"^https?://", "", str(site.get("@name"))), 60) for site in data["site"][:3])
+        return f"API em execução ({sites}), rotas de security/dast/openapi.yaml"
     results = data.get("Results") or []
     if scan.image:
         system = (data.get("Metadata") or {}).get("OS") or {}
@@ -265,6 +285,8 @@ def blocked_rows(items: list[tuple[dict[str, Any], str]], label: str = "") -> li
         subject = cell(item["id"])
         if item["category"] == "vulnerability":
             subject += f" em {cell(item['component'])}"
+        if item["category"] == "dast":
+            subject = f"{cell(item['title'], 80)} ({subject}) em {cell(item['component'])}"
         reason = rule(item)
         if item["reason"] != "sem exceção válida":
             reason += f" ({cell(item['reason'])})"
@@ -285,6 +307,8 @@ def advice(items: list[dict[str, Any]]) -> list[str]:
         steps.append("Remova a biblioteca, se não for usada, ou use uma versão que corrija todas as falhas da lista.")
     if categories & {"sast", "misconfiguration"}:
         steps.append("Corrija o código ou a configuração no arquivo indicado.")
+    if "dast" in categories:
+        steps.append("Corrija a resposta da API na rota indicada e repita o ataque com security/scripts/dast.sh.")
     steps.append("Envie um novo commit. O CI roda de novo automaticamente.")
     return [f"{number}. {step}" for number, step in enumerate(steps, start=1)]
 
@@ -305,7 +329,7 @@ def evaluate(
         report = load(scan, folder)
     except UNREADABLE as error:
         return no_result(scan, "Sem resultado: relatório inválido", safe(str(error)))
-    stage = "image" if scan.image else "source"
+    stage = scan.stage
     decision = read_json(folder / f"gate-{stage}.json")
     if not isinstance(decision, dict) or decision.get("decision") not in ("approved", "blocked"):
         detail = decision.get("error") if isinstance(decision, dict) else None

@@ -20,13 +20,15 @@ from pathlib import Path
 from typing import Any
 
 SEVERITIES = ("critical", "high", "medium", "low")
-CATEGORIES = ("vulnerability", "misconfiguration", "sast", "secret")
+CATEGORIES = ("vulnerability", "misconfiguration", "sast", "secret", "dast")
 SEMGREP_SEVERITY = {
     "CRITICAL": "critical", "ERROR": "high", "HIGH": "high", "WARNING": "medium", "MEDIUM": "medium",
     "INFO": "low", "LOW": "low",
 }  # fmt: skip
 # ferramentas que cada etapa precisa ter, qualquer que seja a política
-REQUIRED_TOOLS = {"source": {"gitleaks", "semgrep", "trivy"}, "image": {"trivy"}}
+REQUIRED_TOOLS = {"source": {"gitleaks", "semgrep", "trivy"}, "image": {"trivy"}, "dast": {"zap"}}
+# risco do ZAP: 3 alto, 2 médio, 1 baixo. O 0 é informativo e não vira achado; um valor desconhecido vira alto.
+ZAP_RISK = {"3": "high", "2": "medium", "1": "low"}
 NON_HUMAN = re.compile(r"\[bot\]|(?:^|[-_.])(?:bot|ai|ia|agent|agente|service|pipeline|foundry)(?:$|[-_.])", re.I)
 
 
@@ -146,7 +148,31 @@ def parse_gitleaks(data: Any) -> list[Finding]:
     ]
 
 
-PARSERS = {"trivy": parse_trivy, "semgrep": parse_semgrep, "gitleaks": parse_gitleaks}
+def parse_zap(data: Any) -> list[Finding]:
+    """Um achado por alerta e rota. A rota não leva a consulta, que muda a cada ataque."""
+    if not isinstance(data, dict) or not isinstance(data.get("site"), list):
+        raise GateError("não é um relatório do OWASP ZAP")
+    if not data["site"]:
+        raise GateError("o ZAP não atacou nenhum endereço")
+    findings = set()
+    for site in data["site"]:
+        for alert in site.get("alerts") or []:
+            code = str(alert.get("riskcode"))
+            if code == "0":
+                continue
+            rule = str(alert.get("alertRef") or alert.get("pluginid") or "")
+            if not rule:
+                raise GateError("alerta do ZAP sem identificador")
+            for instance in alert.get("instances") or [{}]:
+                # só o caminho: sem esquema, endereço, consulta e fragmento
+                path = re.sub(r"^[a-z][a-z0-9+.-]*://[^/?#]*|[?#].*$", "", str(instance.get("uri", ""))) or "/"
+                component = f"{str(instance.get('method', '')).upper()} {path}".strip()
+                title = str(alert.get("name") or alert.get("alert") or "")
+                findings.add(Finding(ZAP_RISK.get(code, "high"), "dast", "zap", rule, component, "", title))
+    return sorted(findings)
+
+
+PARSERS = {"trivy": parse_trivy, "semgrep": parse_semgrep, "gitleaks": parse_gitleaks, "zap": parse_zap}
 
 
 def load_findings(reports: Path, required: dict[str, str]) -> tuple[list[Finding], dict[str, str]]:

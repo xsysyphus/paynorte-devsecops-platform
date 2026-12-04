@@ -127,6 +127,8 @@ def show(lines: list[str]) -> None:
 
 def subject(item: dict[str, str]) -> str:
     name = safe(item["id"])
+    if item["category"] == "dast":
+        return f"{safe(item['title'])} ({name}) em {safe(item['component'])}"
     return f"{name} em {safe(item['component'])}" if item["category"] == "vulnerability" else name
 
 

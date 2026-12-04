@@ -36,6 +36,7 @@ CLEAN: dict[str, Any] = {
     },
     "trivy-config.json": {"SchemaVersion": 2, "Results": [{"Target": "application/Dockerfile"}]},
 }
+ZAP: dict[str, Any] = {"@version": "2.17.1", "site": [{"@name": "http://api:8080", "alerts": []}]}
 IMAGE = {
     "SchemaVersion": 2,
     "Metadata": {"OS": {"Family": "debian", "Name": "13.8"}},
@@ -64,6 +65,7 @@ class Run:
         self.source()
         for image in ("payments-api", "ai-security-intelligence"):
             self.image(image)
+        self.dast()
 
     def _decide(self, stage: str, name: str, reports: dict[str, Any], job: str) -> None:
         target = self.artifacts / name
@@ -82,6 +84,9 @@ class Run:
     def image(self, name: str, report: Any = None) -> None:
         job = ci_checks.IMAGE_JOB.format(name)
         self._decide("image", f"security-image-{name}-1", {"trivy-image.json": report or IMAGE}, job)
+
+    def dast(self, report: Any = None) -> None:
+        self._decide("dast", "security-dast-1", {"zap.json": report or ZAP}, ci_checks.DAST_JOB)
 
     def build(self) -> tuple[dict[str, dict[str, Any]], str]:
         jobs = [{"name": f"Verificações / {name}", "conclusion": result} for name, result in self.jobs.items()]
@@ -103,20 +108,21 @@ def ci(tmp_path: Path) -> Run:
     return Run(tmp_path)
 
 
-SECRETS, CODE, DEPENDENCIES, CONFIG, API_IMAGE, AI_IMAGE, TESTS = (
+SECRETS, CODE, DEPENDENCIES, CONFIG, API_IMAGE, AI_IMAGE, DAST, TESTS = (
     "1. Segredos (Gitleaks)",
     "2. Código-fonte (Semgrep)",
     "3. Dependências (Trivy)",
     "4. Configuração (Trivy)",
     "5. Imagem da API (Trivy)",
     "6. Imagem dos agentes de IA (Trivy)",
-    "7. Testes e validações",
+    "7. Ataque simulado (ZAP)",
+    "8. Testes e validações",
 )
 
 
 def test_each_tool_has_its_own_check_and_says_what_it_analyzed(ci: Run) -> None:
     checks, comment = ci.build()
-    assert list(checks) == [SECRETS, CODE, DEPENDENCIES, CONFIG, API_IMAGE, AI_IMAGE, TESTS]
+    assert list(checks) == [SECRETS, CODE, DEPENDENCIES, CONFIG, API_IMAGE, AI_IMAGE, DAST, TESTS]
     assert {item["conclusion"] for item in checks.values()} == {"success"}
     for name, texts in {
         SECRETS: ("Gitleaks 8.", "histórico do Git"),
@@ -124,6 +130,7 @@ def test_each_tool_has_its_own_check_and_says_what_it_analyzed(ci: Run) -> None:
         DEPENDENCIES: ("Trivy 0.", "application/pom.xml (1 pacote)"),
         CONFIG: ("Trivy 0.", "1 arquivo"),
         API_IMAGE: ("Trivy 0.", "debian 13.8"),
+        DAST: ("OWASP ZAP 2.17.1", "API em execução (api:8080)", "security/dast/openapi.yaml"),
     }.items():
         for text in (*texts, "gate.py", "gate.toml", "Artefato"):
             assert text in checks[name]["summary"], (name, text)
@@ -469,6 +476,10 @@ def test_names_match_the_workflows() -> None:
         if scan.image:
             entry = rf'name: {scan.image}, context: [\w-]+, check: {number}, label: "{re.escape(scan.name)}" '
             assert re.search(entry, ci_file)
+        elif scan.dast:
+            assert f'- name: "{scan.name} → ${{{{ steps.titles.outputs.check{number} || ' in ci_file
+            assert f"ci_summary.py scan --check {number} --reports reports" in ci_file
+            assert f"ci_summary.py gate --check {number} --reports reports" in ci_file
         else:
             assert f'- name: "{scan.name} → ${{{{ steps.titles.outputs.check{number} || ' in verify
             assert f"ci_summary.py scan --check {number} --reports reports" in verify
@@ -476,28 +487,31 @@ def test_names_match_the_workflows() -> None:
     assert "titles --checks 1 2 3 4 " in verify
     assert f'name: "{ci_checks.SOURCE_JOB}"' in verify
     assert f'name: "{ci_checks.IMAGE_JOB.format("${{ matrix.name }}")}"' in ci_file
+    assert f'name: "{ci_checks.DAST_JOB}"' in ci_file
     images = {scan.image for scan in ci_checks.SCANS if scan.image}
     assert set(re.findall(r"- \{ name: ([\w-]+), context:", ci_file)) == images
     assert "name: Resultado final" in ci_file
     # a lista de checks só aparece no resultado final: a decisão depende apenas do resultado dos jobs
     final = ci_file[ci_file.index("  final:\n") :]
     assert "permissions: {}" in final
-    assert "if [[ $VERIFY == success && $IMAGE == success ]]; then" in final
+    assert "if [[ $VERIFY == success && $IMAGE == success && $DAST == success ]]; then" in final
     assert "VERIFY: ${{ needs.verify.result }}" in final
     assert "IMAGE: ${{ needs.image.result }}" in final
+    assert "DAST: ${{ needs.dast.result }}" in final
     # o job que publica só aceita os nomes numerados: um relatório não consegue criar um "Resultado final" falso
-    assert 'test("^[1-7][.] ")' in ci_file
+    assert 'test("^[1-8][.] ")' in ci_file
 
 
 def test_gate_command_stays_alone_in_its_step() -> None:
     """Nada roda depois do gate na mesma etapa: o código de saída da etapa é o dele."""
-    for file, stage in (("verify.yml", "source"), ("ci.yml", "image")):
+    for file, stages in (("verify.yml", ["source"]), ("ci.yml", ["image", "dast"])):
         text = (ROOT / ".github" / "workflows" / file).read_text(encoding="utf-8")
         steps = [step for step in re.split(r"\n      - ", text) if "gate.py --stage" in step]
-        assert len(steps) == 1
-        command = " ".join(steps[0].split("run: >-", 1)[1].split())
-        assert command.startswith(f"python3 security/gate/gate.py --stage {stage} ")
-        assert not re.search(r"[|;&]|continue-on-error", steps[0])
+        assert len(steps) == len(stages)
+        for step, stage in zip(steps, stages, strict=True):
+            command = " ".join(step.split("run: >-", 1)[1].split())
+            assert command.startswith(f"python3 security/gate/gate.py --stage {stage} ")
+            assert not re.search(r"[|;&]|continue-on-error", step)
 
 
 def test_every_step_has_a_readable_name() -> None:
