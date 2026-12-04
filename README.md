@@ -67,7 +67,7 @@ cada PR, eles comentam o que o gate bloqueou e sugerem a correção. Veja [como 
 ## Limites
 
 - O laboratório é um cluster Kind de um nó, no computador ou na máquina da AWS, e usa poucos dados. Ele não garante o mesmo
-  resultado em produção. A arquitetura AWS de produção é uma proposta e não foi aplicada.
+  resultado em produção.
 - `security/fixtures` e o PR #1 são **inseguros de propósito**. Não use esses exemplos em produção nem integre o PR.
 - Este trabalho não declara conformidade. A parte regulatória precisa ser validada pelo jurídico e pelo compliance.
 - Agentes de IA ajudaram no desenvolvimento. O resultado foi revisado e testado.
