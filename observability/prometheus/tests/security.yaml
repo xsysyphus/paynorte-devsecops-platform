@@ -192,3 +192,51 @@ tests:
       - alertname: FalhasAutenticacaoMissing
         eval_time: 16m
         exp_alerts: []
+
+  - name: KyvernoForaDoAr - deve disparar com zero réplicas
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"}'
+        values: 1 1 1 0 0 0 0 0 0 0
+    alert_rule_test:
+      - alertname: KyvernoForaDoAr
+        eval_time: 7m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: security
+              namespace: kyverno
+              deployment: kyverno-admission-controller
+            exp_annotations:
+              summary: "Kyverno sem réplica disponível"
+              description: "O controlador de admissão do Kyverno está sem réplica disponível. As regras nativas continuam recusando pods inseguros, mas a assinatura das imagens não é conferida.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/kyverno-fora-do-ar.md"
+
+  - name: KyvernoForaDoAr - deve disparar com o deployment apagado
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="paynorte-dev",deployment="payments-api"}'
+        values: 2 2 2 2 2 2 2 2 2 2
+    alert_rule_test:
+      - alertname: KyvernoForaDoAr
+        eval_time: 7m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: security
+              namespace: kyverno
+              deployment: kyverno-admission-controller
+            exp_annotations:
+              summary: "Kyverno sem réplica disponível"
+              description: "O controlador de admissão do Kyverno está sem réplica disponível. As regras nativas continuam recusando pods inseguros, mas a assinatura das imagens não é conferida.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/kyverno-fora-do-ar.md"
+
+  - name: KyvernoForaDoAr - não deve disparar com o Kyverno no ar
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"}'
+        values: 1 1 1 1 1 1 1 1 1 1
+    alert_rule_test:
+      - alertname: KyvernoForaDoAr
+        eval_time: 7m
+        exp_alerts: []

@@ -112,3 +112,23 @@ groups:
             Taxa de requisições sem credenciais está em
             {{ $value }} por segundo nos últimos 5 minutos.
           runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/falhas-autenticacao.md"
+
+      # Com o Kyverno parado, as regras nativas continuam valendo, mas a assinatura das imagens deixa de ser conferida.
+      # O absent() cobre o deployment apagado, que some das métricas em vez de ficar com zero.
+      - alert: KyvernoForaDoAr
+        expr: |
+          max by (namespace, deployment) (
+            kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"}
+          ) < 1
+          or
+          absent(kube_deployment_status_replicas_available{namespace="kyverno",deployment="kyverno-admission-controller"})
+        for: 2m
+        labels:
+          severity: critical
+          team: security
+        annotations:
+          summary: "Kyverno sem réplica disponível"
+          description: >
+            O controlador de admissão do Kyverno está sem réplica disponível. As regras nativas continuam recusando
+            pods inseguros, mas a assinatura das imagens não é conferida.
+          runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/kyverno-fora-do-ar.md"

@@ -78,6 +78,11 @@ def replicas(available):
     ]
 
 
+def kyverno(available):
+    labels = {"namespace": "kyverno", "deployment": "kyverno-admission-controller"}
+    return [series("kube_deployment_status_replicas_available", available, **labels)]
+
+
 def hikari(active):
     return pods("hikaricp_connections_active", active, pool="p") + pods("hikaricp_connections_max", "10x40", pool="p")
 
@@ -144,6 +149,8 @@ SCENARIOS = [
     ("CPUThrottlingAlto", "5% dos períodos", throttling("0+30x40"), 30, False),
     ("ReplicasAbaixoEsperado", "1 de 2", replicas("1x40"), 30, True),
     ("ReplicasAbaixoEsperado", "2 de 2", replicas("2x40"), 30, False),
+    ("KyvernoForaDoAr", "0 réplica", kyverno("0x40"), 30, True),
+    ("KyvernoForaDoAr", "1 réplica", kyverno("1x40"), 30, False),
 ]
 
 
