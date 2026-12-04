@@ -13,6 +13,10 @@
 [reports.image]
 "trivy-image.json" = "trivy"
 
+# Ataque simulado à API em execução, com a imagem construída no CI.
+[reports.dast]
+"zap.json" = "zap"
+
 [severity]
 critical = "block"
 # Dependência alta sem versão corrigida vira aviso. Código e configuração próprios sempre podem ser corrigidos.

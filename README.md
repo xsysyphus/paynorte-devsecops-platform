@@ -10,6 +10,8 @@ Solução para a **PayNorte, uma instituição de pagamento fictícia**. Todos o
 
 - **Aplicação Java e Dockerfile:** [application](application)
 - **Pipeline:** [CI](.github/workflows/ci.yml) e [gate de segurança](security/gate/gate.py)
+- **Ataque simulado:** em cada PR, o [OWASP ZAP](security/scripts/dast.sh) ataca a API em execução, com PostgreSQL e token
+  reais, e o gate decide pelo relatório
 - **Falha crítica bloqueada:** [PR com o driver do PostgreSQL vulnerável](https://github.com/xsysyphus/paynorte-devsecops-platform/pull/1)
   (CVE-2024-1597, injeção de SQL)
 - **Kubernetes:** [API](kubernetes/base/payments-api) e [ambiente local](kubernetes/overlays/dev)
