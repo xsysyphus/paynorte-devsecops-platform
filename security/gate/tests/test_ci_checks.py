@@ -130,7 +130,7 @@ def test_each_tool_has_its_own_check_and_says_what_it_analyzed(ci: Run) -> None:
         DEPENDENCIES: ("Trivy 0.", "application/pom.xml (1 pacote)"),
         CONFIG: ("Trivy 0.", "1 arquivo"),
         API_IMAGE: ("Trivy 0.", "debian 13.8"),
-        DAST: ("OWASP ZAP 2.17.1", "api:8080", "security/dast/openapi.yaml"),
+        DAST: ("OWASP ZAP 2.17.1", "API em execução (api:8080)", "security/dast/openapi.yaml"),
     }.items():
         for text in (*texts, "gate.py", "gate.toml", "Artefato"):
             assert text in checks[name]["summary"], (name, text)

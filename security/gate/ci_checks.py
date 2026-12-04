@@ -234,7 +234,8 @@ def scope(scan: Scan, data: Any) -> str:
     if scan.tool == "semgrep":
         return plural(len(data["paths"]["scanned"]), "arquivo", "arquivos")
     if scan.tool == "zap":
-        sites = ", ".join(cell(site.get("@name"), 60) for site in data["site"][:3])
+        # sem o esquema, o endereço não vira link nem é quebrado pelo safe()
+        sites = ", ".join(cell(re.sub(r"^https?://", "", str(site.get("@name"))), 60) for site in data["site"][:3])
         return f"API em execução ({sites}), rotas de security/dast/openapi.yaml"
     results = data.get("Results") or []
     if scan.image:
