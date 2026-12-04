@@ -19,6 +19,9 @@
 
   <properties>
     <java.version>25</java.version>
+    <!-- Demonstração: driver do PostgreSQL com injeção de SQL (CVE-2024-1597). O CI precisa bloquear este PR, que nunca
+         deve ser integrado. -->
+    <postgresql.version>42.7.1</postgresql.version>
     <archunit.version>1.5.1</archunit.version>
     <embedded-postgres.version>2.2.3</embedded-postgres.version>
     <embedded-postgres-binaries.version>18.7.0</embedded-postgres-binaries.version>
