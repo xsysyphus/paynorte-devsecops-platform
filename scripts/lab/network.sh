@@ -16,12 +16,17 @@ export KUBECONFIG="$ROOT/lab-secrets/kubeconfig"
 NAMESPACE=paynorte-dev
 RUN="rede-$$"
 OUTSIDE="paynorte-$RUN"
-INTERNET=1.1.1.1
 COMMIT="$(git rev-parse HEAD)"
 # imagem já aprovada para o dev; aqui ela só fornece o nc
 PROBE_IMAGE="$(grep -oE 'docker\.io/library/postgres:[^ ]+@sha256:[0-9a-f]{64}' kubernetes/overlays/dev/postgres.yaml)"
 
 kubectl get --raw /readyz >/dev/null 2>&1 || { echo "cluster fora do ar: rode scripts/lab/cluster.sh up" >&2; exit 2; }
+
+# destino fora do cluster: a internet; na máquina da AWS, que não tem internet, o espelho de imagens ligado à rede do kind
+EXTERNAL=1.1.1.1 EXTERNAL_PORT=443
+mirror="$(docker inspect paynorte-espelho --format '{{with index .NetworkSettings.Networks "kind"}}{{.IPAddress}}{{end}}' \
+  2>/dev/null || true)"
+[[ -z $mirror ]] || EXTERNAL=$mirror EXTERNAL_PORT=5000
 
 WORK="$(mktemp -d)"
 cleanup() {
@@ -87,8 +92,9 @@ dns="$(kubectl --namespace kube-system get service kube-dns --output jsonpath='{
 echo "### Controles: a rede funciona e os destinos estão no ar"
 check "controle: API pronta, com acesso ao banco" 2 "$(kubectl --namespace "$NAMESPACE" get deployment payments-api \
   --output jsonpath='{.status.readyReplicas}')"
-check "controle: pod sem rótulo chega à internet" conecta "$(connect "$NAMESPACE" "$RUN-sem-rotulo" "$INTERNET" 443)"
-check "controle: pod de outro namespace chega à internet" conecta "$(connect "$OUTSIDE" "$RUN-externo" "$INTERNET" 443)"
+check "controle: pod sem rótulo sai do cluster" conecta \
+  "$(connect "$NAMESPACE" "$RUN-sem-rotulo" "$EXTERNAL" "$EXTERNAL_PORT")"
+check "controle: pod de outro namespace sai do cluster" conecta "$(connect "$OUTSIDE" "$RUN-externo" "$EXTERNAL" "$EXTERNAL_PORT")"
 # sem este controle, um erro ao executar o comando no pod trancado pareceria um bloqueio
 check "controle: pod trancado chega ao DNS, a única saída liberada" conecta \
   "$(connect "$NAMESPACE" "$RUN-trancado" "$dns" 53)"
@@ -108,7 +114,7 @@ check "cliente autorizado não chega ao banco" bloqueado "$(connect "$NAMESPACE"
 check "pod de outro namespace não chega ao banco" bloqueado "$(connect "$OUTSIDE" "$RUN-externo" "$database" 5432)"
 check "sem regra de saída, nem o cliente autorizado chega à API" bloqueado \
   "$(connect "$NAMESPACE" "$RUN-trancado" "$api" 8080)"
-check "sem regra de saída, não há acesso à internet" bloqueado \
-  "$(connect "$NAMESPACE" "$RUN-trancado" "$INTERNET" 443)"
+check "sem regra de saída, o pod não sai do cluster" bloqueado \
+  "$(connect "$NAMESPACE" "$RUN-trancado" "$EXTERNAL" "$EXTERNAL_PORT")"
 
 finish "$ROOT/evidence/cluster/rede.json"
