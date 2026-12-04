@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Espelho das imagens de terceiros do laboratório, para a máquina da AWS, que não tem internet.
-# Quem carrega este arquivo está na raiz do projeto, com as ferramentas no PATH, e define WORK (pasta temporária).
+# Quem carrega este arquivo está na raiz do projeto, com as ferramentas no PATH, e define ROOT e WORK (pasta temporária).
 #
 # Cada registro de origem passa por um registry:3 em modo cache, que guarda o manifest original e só a versão linux/amd64.
 # O digest não muda: os manifests do projeto continuam fixados nas mesmas imagens, e o containerd confere cada uma.
@@ -87,10 +87,73 @@ start_mirror_registry() {
   return 1
 }
 
+# Registros cujo desafio de autenticação não traz o escopo do repositório: o cache não consegue o token certo e
+# a busca é direta, com o token anônimo pedido para o repositório.
+DIRECT_REGISTRIES=(public.ecr.aws)
+MIRROR_CACHE="${ROOT:?}/.tools/espelho-cache"
+
+# direct_image <registro> <pasta do espelho> <repositório> <digest>: baixa e grava no formato do registry:3
+direct_image() {
+  local registry=$1 out=$2 repository=$3 digest=$4 base="https://$1" challenge realm service token file child blob
+  challenge="$(curl --silent --head "$base/v2/" | tr -d '\r' | sed -nE 's/^[Ww]ww-[Aa]uthenticate: Bearer (.*)$/\1/p')"
+  realm="$(sed -nE 's/.*realm="([^"]+)".*/\1/p' <<< "$challenge")"
+  service="$(sed -nE 's/.*service="([^"]+)".*/\1/p' <<< "$challenge")"
+  token="$(curl --silent --fail --get --data-urlencode "service=$service" \
+    --data-urlencode "scope=repository:$repository:pull" "$realm" | jq -r '.token // .access_token')"
+  printf 'Authorization: Bearer %s\n' "$token" > "$WORK/auth"
+  file="$WORK/direct.json"
+  direct_manifest "$registry" "$out" "$repository" "$digest" "$file"
+  if jq -e 'has("manifests")' "$file" >/dev/null; then
+    child="$(jq -r '[.manifests[] | select(.platform.os == "linux" and .platform.architecture == "amd64")][0].digest // empty' "$file")"
+    [[ -n $child ]] || { echo "ERRO: $repository@$digest não tem versão linux/amd64" >&2; return 1; }
+    direct_manifest "$registry" "$out" "$repository" "$child" "$file"
+  fi
+  for blob in $(jq -r '.config.digest, .layers[].digest' "$file"); do
+    # o redirecionamento para o armazenamento da origem não leva o token, que vale só para o registro
+    curl --silent --show-error --fail --location --retry 3 --max-time 1800 --header "@$WORK/auth" \
+      --output "$WORK/blob" "$base/v2/$repository/blobs/$blob"
+    store_blob "$out" "$WORK/blob" "$blob"
+    link_blob "$out" "$registry/$repository/_layers" "$blob"
+  done
+  rm -f "$WORK/auth"
+}
+
+direct_manifest() {
+  curl --silent --show-error --fail --retry 3 --max-time 120 --header "@$WORK/auth" --header "Accept: $MIRROR_ACCEPT" \
+    --output "$5" "https://$1/v2/$3/manifests/$4"
+  cp "$5" "$WORK/manifest-blob"
+  store_blob "$2" "$WORK/manifest-blob" "$4"
+  link_blob "$2" "$1/$3/_manifests/revisions" "$4"
+}
+
+# store_blob <pasta do espelho> <arquivo> <digest>: confere o conteúdo e grava no lugar que o registry:3 procura
+store_blob() {
+  local hex=${3#sha256:} dir
+  [[ "$(sha256sum "$2" | cut -d' ' -f1)" == "$hex" ]] || { echo "ERRO: o conteúdo não confere com $3" >&2; return 1; }
+  dir="$1/docker/registry/v2/blobs/sha256/${hex:0:2}/$hex"
+  mkdir -p "$dir"
+  mv "$2" "$dir/data"
+}
+
+link_blob() {
+  local dir="$1/docker/registry/v2/repositories/$2/sha256/${3#sha256:}"
+  mkdir -p "$dir"
+  printf '%s' "$3" > "$dir/link"
+}
+
 # mirror_registry <registro> <pasta do espelho> <repositório digest>...: busca as imagens de um registro de origem
 mirror_registry() {
-  local registry=$1 out=$2 root="$WORK/cache/$1" config="$WORK/cache/$1.yml" name="paynorte-cache-$$" base entry
+  local registry=$1 out=$2 root="$MIRROR_CACHE/$1" config="$WORK/$1.yml" name="paynorte-cache-$$" base entry
   shift 2
+  if [[ " ${DIRECT_REGISTRIES[*]} " == *" $registry "* ]]; then
+    for entry in "$@"; do
+      echo "  $registry/${entry% *} (direto)"
+      # shellcheck disable=SC2086
+      direct_image "$registry" "$out" $entry
+    done
+    return 0
+  fi
+  # o cache fica em .tools: uma nova tentativa não baixa de novo o que já veio
   mkdir -p "$root"
   # sem conferir as outras plataformas do índice: o espelho só guarda a amd64
   printf '%s\n' 'version: 0.1' 'log: {level: error}' 'storage: {filesystem: {rootdirectory: /var/lib/registry}}' \
