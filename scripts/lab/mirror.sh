@@ -87,15 +87,17 @@ start_mirror_registry() {
   return 1
 }
 
-# Registros cujo desafio de autenticação não traz o escopo do repositório: o cache não consegue o token certo e
-# a busca é direta, com o token anônimo pedido para o repositório.
-DIRECT_REGISTRIES=(public.ecr.aws)
+# Registros com que o cache não consegue o token: o public.ecr.aws responde ao desafio com um escopo que não dá acesso ao
+# repositório, e o reg.kyverno.io nem responde em /v2/. A busca é direta, com o token anônimo pedido para o repositório.
+DIRECT_REGISTRIES=(public.ecr.aws reg.kyverno.io)
 MIRROR_CACHE="${ROOT:?}/.tools/espelho-cache"
 
 # direct_image <registro> <pasta do espelho> <repositório> <digest>: baixa e grava no formato do registry:3
 direct_image() {
   local registry=$1 out=$2 repository=$3 digest=$4 base="https://$1" challenge realm service token file child blob
-  challenge="$(curl --silent --head "$base/v2/" | tr -d '\r' | sed -nE 's/^[Ww]ww-[Aa]uthenticate: Bearer (.*)$/\1/p')"
+  # o desafio vem da própria URL do manifest: nem todo registro responde em /v2/
+  challenge="$(curl --silent --head "$base/v2/$repository/manifests/$digest" | tr -d '\r' \
+    | sed -nE 's/^[Ww]ww-[Aa]uthenticate: Bearer (.*)$/\1/p')"
   realm="$(sed -nE 's/.*realm="([^"]+)".*/\1/p' <<< "$challenge")"
   service="$(sed -nE 's/.*service="([^"]+)".*/\1/p' <<< "$challenge")"
   token="$(curl --silent --fail --get --data-urlencode "service=$service" \
