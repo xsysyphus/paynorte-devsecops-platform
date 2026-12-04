@@ -126,7 +126,7 @@ class AnalysisService:
         )
 
     async def _attempt(
-        self, agent: AgentId, message: str, evidence: EvidenceSet, usage: "_Usage"
+        self, agent: AgentId, message: str, evidence: EvidenceSet, usage: _Usage
     ) -> tuple[Report, ModelResult]:
         deadline = time.monotonic() + self._settings.analysis_deadline_seconds
         while True:

@@ -2,7 +2,7 @@
 name = "paynorte-ai-security-intelligence"
 version = "1.0.0"
 description = "Análises consultivas de segurança com agentes do Microsoft Foundry."
-requires-python = ">=3.13,<3.14"
+requires-python = ">=3.15,<3.16"
 dependencies = [
     "azure-ai-projects==2.11.0",
     "azure-identity==1.27.0",
@@ -39,7 +39,7 @@ omit = ["paynorte_ai/provision.py", "paynorte_ai/__main__.py"]
 
 [tool.ruff]
 line-length = 120
-target-version = "py313"
+target-version = "py315"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "PTH", "TRY", "ASYNC"]
@@ -50,7 +50,7 @@ ignore = ["RUF001", "RUF002", "RUF003", "TRY003"]
 "tests/*" = ["S101", "S105", "S106"]
 
 [tool.mypy]
-python_version = "3.13"
+python_version = "3.15"
 strict = true
 plugins = ["pydantic.mypy"]
 files = ["paynorte_ai"]

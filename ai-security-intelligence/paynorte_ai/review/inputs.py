@@ -80,7 +80,7 @@ def _read(folder: Path, source: Source) -> Any:
         return None
     try:
         return json.loads((place / source.report).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
 
 

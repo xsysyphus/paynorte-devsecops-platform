@@ -141,5 +141,5 @@ def access_detail(error: openai.APIStatusError) -> str:
 def _retry_after(error: openai.APIStatusError) -> float | None:
     try:
         return max(0.0, float(error.response.headers["retry-after"]))
-    except (KeyError, ValueError):
+    except KeyError, ValueError:
         return None
