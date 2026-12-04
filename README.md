@@ -52,6 +52,10 @@ scripts/demo/alertas.sh             # 5. transforma uma varredura de chaves Pix 
 
 Depois de reiniciar o computador, use `scripts/lab/cluster.sh start`. Para executar os testes do código, use `scripts/verify.sh`.
 
+O mesmo laboratório também roda numa máquina da AWS sem internet e sem porta aberta, criada com Terraform e acessada só pelo
+Session Manager. As demonstrações 2 a 5 rodam lá; a 1 precisa de internet. Veja o
+[laboratório na AWS](infrastructure/aws/environments/lab/README.md).
+
 O Maven Central pode recusar o acesso de algumas máquinas do GitHub (erro `429`). Nesse caso, **o CI reprova** em vez de usar um relatório
 incompleto, e os jobs com falha podem ser executados de novo. Em uma empresa, use um repositório interno de bibliotecas.
 
@@ -62,7 +66,8 @@ cada PR, eles comentam o que o gate bloqueou e sugerem a correção. Veja [como 
 
 ## Limites
 
-- O laboratório é local e usa poucos dados. Ele não garante o mesmo resultado em produção.
+- O laboratório é um cluster Kind de um nó, no computador ou na máquina da AWS, e usa poucos dados. Ele não garante o mesmo
+  resultado em produção. A arquitetura AWS de produção é uma proposta e não foi aplicada.
 - `security/fixtures` e o PR #1 são **inseguros de propósito**. Não use esses exemplos em produção nem integre o PR.
 - Este trabalho não declara conformidade. A parte regulatória precisa ser validada pelo jurídico e pelo compliance.
 - Agentes de IA ajudaram no desenvolvimento. O resultado foi revisado e testado.
