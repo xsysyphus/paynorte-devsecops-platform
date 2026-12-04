@@ -66,12 +66,14 @@ jobs:
         env:
           IMAGE: ${{ steps.push.outputs.image }}
         run: |
+          source scripts/env.sh
           cosign sign --yes "$IMAGE"
           cosign attest --yes --type cyclonedx --predicate reports/sbom.cdx.json "$IMAGE"
       - name: Conferir a assinatura e o atestado, como a admissão do cluster faria
         env:
           IMAGE: ${{ steps.push.outputs.image }}
         run: |
+          source scripts/env.sh
           cosign verify --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" "$IMAGE" > reports/cosign-verify.json
           cosign verify-attestation --type cyclonedx --certificate-identity "$IDENTITY" --certificate-oidc-issuer "$ISSUER" \
             "$IMAGE" > reports/cosign-verify-attestation.json
