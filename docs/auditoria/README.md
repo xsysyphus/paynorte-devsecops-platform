@@ -5,7 +5,8 @@ que prova, onde está a prova e em que estado está:
 
 - **CI:** roda no GitHub em todo PR ou na main. A prova é a execução.
 - **Laboratório:** rodou na máquina da AWS, sem internet, criada com Terraform. A saída está em [`amostra/`](amostra).
-- **Terraform:** módulo com `terraform test` e plan real dos quatro ambientes em todo PR. Prova o código, não a conta.
+- **Terraform:** módulo com `terraform test` em todo PR e plan real dos quatro ambientes nos PRs que mudam a infraestrutura.
+  Prova o código, não a conta.
 - **Proposta:** arquitetura em [`AWS.md`](../architecture/AWS.md), sem módulo ainda.
 
 A amostra foi coletada em 04/12/2026. O arquivo `amostra/SHA256SUMS` guarda o hash de cada arquivo, e
@@ -13,8 +14,8 @@ A amostra foi coletada em 04/12/2026. O arquivo `amostra/SHA256SUMS` guarda o ha
 
 ## 1. Controle de acesso
 
-- **Quem desenvolve lê, mas não altera o cluster.** Laboratório. O grupo `paynorte:developers` lê pods e deployments e recebe
-  `no` para alterar deployment, apagar pod, abrir shell e ler secrets. Prova:
+- **Quem desenvolve lê, mas não altera.** Laboratório, no namespace da API. O grupo `paynorte:developers` recebe `yes` para
+  `get pods` e `list deployments` e `no` para `patch deployments`, `delete pods`, `create pods/exec` e `get secrets`. Prova:
   [`acesso-de-quem-desenvolve.txt`](amostra/laboratorio-aws/acesso-de-quem-desenvolve.txt). Regras:
   [`rbac.yaml`](../../kubernetes/base/guardrails/rbac.yaml). No EKS, o grupo vem do Access Entry.
 - **Mudança direta no cluster não fica.** Laboratório. Um administrador reduziu a API de 2 para 1 réplica, e o Argo CD voltou ao
@@ -34,16 +35,18 @@ A amostra foi coletada em 04/12/2026. O arquivo `amostra/SHA256SUMS` guarda o ha
 - **Do commit à imagem.** CI. Na main, o release passa a imagem pelo gate, publica pelo digest, assina e anexa o SBOM como
   atestado. A última etapa confere a assinatura para a identidade do workflow. Prova: o resumo de cada execução do
   [workflow Release](https://github.com/xsysyphus/paynorte-devsecops-platform/actions/workflows/release.yml).
-- **Da imagem ao pod.** Laboratório. O cluster só aceita imagem pelo digest e assinada: a imagem sem assinatura, a assinada com
+- **Da imagem ao pod.** Laboratório. Com o Kyverno no ar, o cluster só aceita imagem pelo digest e assinada: a imagem sem assinatura, a assinada com
   outra chave e a que recebeu a assinatura copiada de outra são recusadas, no cluster e pelo Cosign (9 de 9). Prova:
   [`assinatura.json`](amostra/laboratorio-aws/assinatura.json). O laboratório não tem internet, então assina com uma chave
   própria; a assinatura sem chave do CI depende do registro público de transparência.
 - **Do Git ao cluster.** Laboratório. As quatro aplicações do Argo CD estão `Synced` e `Healthy` no mesmo commit do repositório
   de deploy do laboratório. Esse commit (`4bd8901`) é do Git interno do cluster; o código que rodou os testes é o `2a0a690` deste
   repositório. São dois repositórios, como na PayNorte: código e deploy.
-- **Quem entrou na máquina.** Laboratório. A máquina não tem porta aberta; toda sessão passa pelo Session Manager e fica no
-  CloudTrail da conta. O tráfego da VPC vai para o S3 ([`network.tf`](../../infrastructure/aws/environments/lab/network.tf)).
-- **Trilhas que ninguém apaga.** Terraform: CloudTrail com validação de integridade, KMS e Object Lock de pelo menos 365 dias,
+- **Quem entrou na máquina.** Laboratório. A máquina não tem porta aberta; toda sessão passa pelo Session Manager, e o início e o
+  fim de cada sessão ficam no CloudTrail da conta. Os registros de tráfego da VPC, com os metadados de cada conexão, vão para o
+  S3 ([`network.tf`](../../infrastructure/aws/environments/lab/network.tf)).
+- **Trilhas protegidas contra exclusão.** Terraform: CloudTrail com validação de integridade, KMS e Object Lock em modo
+  governança por pelo menos 365 dias,
   GuardDuty, Security Hub (FSBP e CIS), Config, Inspector e Access Analyzer
   ([`security-baseline`](../../infrastructure/aws/modules/security-baseline)). A trilha da organização numa conta de logs é
   proposta.
@@ -63,9 +66,10 @@ A amostra foi coletada em 04/12/2026. O arquivo `amostra/SHA256SUMS` guarda o ha
 - **Imagem sem root e JVM dentro do limite.** Laboratório. Os dois processos da API rodam com UID 65532, sem capabilities e sem
   shell; a JVM usa heap máximo de 297 MiB num container de 512 MiB. Prova: seção `container-sem-root` de
   [`demonstracoes.txt`](amostra/laboratorio-aws/demonstracoes.txt).
-- **Configuração insegura não roda.** Laboratório. 133 de 133 verificações: cada violação é recusada pelo Kyverno, pelas regras
-  nativas e com o Kyverno desligado. Limite medido pelo próprio teste: com o Kyverno em 0 réplicas, a assinatura deixa de ser
-  conferida. O alerta `KyvernoForaDoAr` avisa a segurança em 2 minutos, com [roteiro](../runbooks/kyverno-fora-do-ar.md).
+- **Configuração insegura não roda.** Laboratório. 133 de 133 verificações: as 34 violações são recusadas pelo Kyverno, pelas
+  regras nativas e com o Kyverno desligado, e as configurações seguras são aceitas. Limite medido pelo próprio teste: com o Kyverno em 0 réplicas, a assinatura deixa de ser
+  conferida. O alerta `KyvernoForaDoAr` dispara depois de 2 minutos sem réplica disponível, com
+  [roteiro](../runbooks/kyverno-fora-do-ar.md).
   Prova: [`admissao.json`](amostra/laboratorio-aws/admissao.json).
 - **Rede fechada por padrão.** Laboratório. 14 de 14: os controles mostram que a rede funciona, e cada tráfego proibido é
   bloqueado, inclusive o acesso ao Actuator e ao banco. Prova: [`rede.json`](amostra/laboratorio-aws/rede.json).

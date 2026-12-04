@@ -1,6 +1,7 @@
 # Arquitetura AWS (proposta)
 
-Os módulos em `infrastructure/aws` passam por `terraform test` e por um plan real dos quatro ambientes em cada PR. O
+Os módulos em `infrastructure/aws` passam por `terraform test` em todo PR e por um plan real dos quatro ambientes nos PRs que
+mudam a infraestrutura. O
 [README da infraestrutura](../../infrastructure/aws/README.md) mostra o módulo de cada parte. Custos e limites
 precisam ser confirmados na [calculadora da AWS](https://calculator.aws/) com a região e o volume reais.
 

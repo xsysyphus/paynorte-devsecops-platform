@@ -1,5 +1,6 @@
-# Modelo para o Bitbucket Pipelines da PayNorte: os mesmos scripts e as mesmas regras do gate que rodam no GitHub Actions.
-# Na PayNorte, a restrição da branch main exige estes dois passos verdes para aceitar o merge.
+# Modelo para o Bitbucket Pipelines da PayNorte: os mesmos scripts e as mesmas regras do gate que rodam no GitHub Actions,
+# nos estágios de código e de imagem. O ataque simulado e os testes seguem o mesmo padrão.
+# Configure os merge checks da main para exigir estes dois passos verdes.
 image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
 
 definitions:

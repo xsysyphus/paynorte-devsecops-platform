@@ -7,7 +7,7 @@ e um arquivo de regras, e roda no Bitbucket Pipelines do mesmo jeito que roda no
 
 Nenhuma atividade exige parar uma entrega. A correção de biblioteca sai em PR separado da feature,
 mudança estrutural não acontece em dia crítico da folha, e a dívida antiga entra como exceção com
-dono e prazo, para o gate barrar o que é novo desde a primeira semana. Atividades de contenção da
+dono e prazo, para o gate avisar sobre o que é novo na primeira semana e bloquear a partir da segunda (F1-04). Atividades de contenção da
 primeira semana vêm antes das fases. Cada atividade tem ID único usado nas dependências.
 
 Para evitar parar as entregas, os gates entram primeiro em modo aviso (warn) e só depois
@@ -305,8 +305,8 @@ Executar na ordem de risco, iniciando no dia 0.
 - Critério de conclusão: Toda imagem publicada no ECR tem SBOM CycloneDX anexado e
   assinatura com Cosign; no Bitbucket Pipelines, a chave fica no AWS KMS e o pipeline a usa
   pelo OIDC, sem que ela saia do KMS; política Kyverno em modo Audit verificando assinatura;
-  verificação com cosign verify-attestation bem-sucedida para imagens Java, Go e Python. O
-  workflow de release desta demonstração já faz o mesmo no GitHub, com assinatura keyless
+  verificação com cosign verify-attestation bem-sucedida para imagens Java, Go e Python. No
+  GitHub, o workflow de release desta demonstração já assina e anexa o SBOM, sem chave
 - Impacto operacional: Nenhum; etapa adicional no build
 - Apoio: Engenharia de segurança
 
@@ -422,7 +422,8 @@ Executar na ordem de risco, iniciando no dia 0.
 - Esforço: 5,0 pessoa-dias
 - Critério de conclusão: Nenhum usuário IAM com política administrativa ativa; o acesso
   administrativo existe só no BreakGlass, que fica sem atribuição no dia a dia, é atribuído
-  na emergência com aprovação registrada e removido no fim (cada sessão dura 1 hora);
+  na emergência com aprovação registrada e removido no fim (cada sessão dura 1 hora), e no
+  usuário de emergência fora do IdP, com MFA físico em cofre e alarme a cada login;
   exceções documentadas, aprovadas e com prazo máximo de 30 dias
 - Impacto operacional: Equipes de desenvolvimento e operação precisam configurar AWS CLI v2
   com Identity Center; nenhuma chave de acesso de longa duração permanece ativa

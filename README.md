@@ -13,8 +13,8 @@ Solução para a **PayNorte, uma instituição de pagamento fictícia**. Todos o
   passa a imagem pelo gate, publica no GHCR pelo digest, assina sem chave guardada e anexa o SBOM. A última etapa confere a
   assinatura.
 - **Laboratório numa máquina da AWS sem internet**, criada com Terraform e acessada só pelo Session Manager:
-  [133 de 133](docs/auditoria/amostra/laboratorio-aws/admissao.json) configurações inseguras recusadas, inclusive com o Kyverno
-  desligado; [9 de 9](docs/auditoria/amostra/laboratorio-aws/assinatura.json) testes de assinatura;
+  [133 de 133](docs/auditoria/amostra/laboratorio-aws/admissao.json) verificações de admissão, com 34 violações recusadas
+  inclusive com o Kyverno desligado; [9 de 9](docs/auditoria/amostra/laboratorio-aws/assinatura.json) testes de assinatura;
   [14 de 14](docs/auditoria/amostra/laboratorio-aws/rede.json) testes de rede; quem desenvolve lê, mas não altera, não abre
   shell e não lê segredos; o Argo CD desfaz mudança direta em 19 segundos; e uma varredura de chaves Pix vira alerta em menos
   de 30 segundos.
@@ -41,8 +41,8 @@ Cada prova, com hash e com o estado de cada controle, está em [Evidências para
 
 - **Plano de 90 dias:** fases, riscos, dependências e correções Java sem parar as entregas, no
   [plano](docs/executive/PLANO-90-DIAS.md). Os slides vão por e-mail.
-- **Proposta AWS em Terraform,** com `terraform test` e plan real dos quatro ambientes em todo PR
-  ([explicação](docs/architecture/AWS.md)):
+- **Proposta AWS em Terraform,** com `terraform test` em todo PR e plan real dos quatro ambientes nos PRs que mudam a
+  infraestrutura ([explicação](docs/architecture/AWS.md)):
   - **Identidade e acesso:** [perfis por função e BreakGlass](infrastructure/aws/environments/identity/main.tf),
     [regras dos perfis](infrastructure/aws/modules/identity-center) e [GitHub sem chave](infrastructure/aws/modules/github-oidc)
   - **API Pix:** [WAF, logs e alarme](infrastructure/aws/modules/waf) e o
