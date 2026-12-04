@@ -57,9 +57,10 @@ jobs:
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$TOKEN"
           docker tag "$LOCAL" "$REPOSITORY:sha-$GITHUB_SHA"
-          docker push --quiet "$REPOSITORY:sha-$GITHUB_SHA"
-          digest="$(docker buildx imagetools inspect --format '{{json .Manifest}}' "$REPOSITORY:sha-$GITHUB_SHA" | jq --raw-output .digest)"
-          [[ $digest == sha256:* ]] || { echo "digest não encontrado" >&2; exit 1; }
+          # o digest vem da resposta do próprio registro ao push
+          digest="$(docker push "$REPOSITORY:sha-$GITHUB_SHA" | tee /dev/stderr | grep -oE 'digest: sha256:[0-9a-f]{64}' | tail -1)"
+          digest="${digest#digest: }"
+          [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "digest não encontrado na saída do push" >&2; exit 1; }
           echo "image=$REPOSITORY@$digest" >> "$GITHUB_OUTPUT"
       - name: Assinar sem chave e anexar o SBOM como atestado
         env:
