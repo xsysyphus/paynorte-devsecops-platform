@@ -24,8 +24,11 @@ REGISTRY=paynorte-registry
 REGISTRY_ALIAS=paynorte-registry.localhost
 PUSH_IMAGE=localhost:5001/paynorte-payments-api
 IMAGE=$REGISTRY_ALIAS:5000/paynorte-payments-api
-NODE_IMAGE=kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
-REGISTRY_IMAGE=docker.io/library/registry:3@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+# Sem internet, no laboratório da AWS, as imagens vêm do espelho local, com o mesmo digest (scripts/lab/aws.sh).
+MIRROR="${PAYNORTE_MIRROR:-}"
+MIRROR_CONTAINER=paynorte-espelho
+NODE_IMAGE=${MIRROR:+$MIRROR/docker.io/}kindest/node:v1.36.4@sha256:099e049362a1526b2db71494e1947aae99bd16290d7c895f2b7ea312e3cbfaed
+REGISTRY_IMAGE=${MIRROR:+$MIRROR/}docker.io/library/registry:3@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
 MIN_FREE_MIB=3000
 SECRETS="$ROOT/lab-secrets"
 COMMAND="$*"
@@ -46,14 +49,23 @@ require_docker() {
 
 cluster_exists() { kind get clusters 2>/dev/null | grep -qx "$CLUSTER"; }
 
-# Só entra no cluster a imagem deste commit que passou no scanner, no gate e nos testes de execução.
-ensure_approved_image() {
-  local commit=$1 result="$ROOT/evidence/images/resultado.json"
-  if ! docker image inspect "paynorte-payments-api:$commit" >/dev/null 2>&1 \
-    || ! jq -e --arg commit "$commit" '.commit == $commit and .passed' "$result" >/dev/null 2>&1; then
-    echo "### A imagem deste commit ainda não foi aprovada: construindo e testando"
-    scripts/lab/images.sh
+# Só entra no cluster uma imagem que passou no scanner, no gate e nos testes de execução. A aprovação de um commit
+# anterior continua valendo se nada do que ela conferiu mudou desde então: o código da API, a política, o gate e os testes.
+APPROVAL_INPUTS=(application security/policies security/gate/gate.py scripts/lab/images.sh)
+
+# approved_image <commit>: devolve o commit da imagem aprovada que vale para este commit, construindo se preciso
+approved_image() {
+  local commit=$1 result="$ROOT/evidence/images/resultado.json" approved
+  approved="$(jq -r 'select(.passed == true) | .commit' "$result" 2>/dev/null || true)"
+  if [[ -n $approved ]] && git cat-file -e "$approved^{commit}" 2>/dev/null \
+    && git diff --quiet "$approved" "$commit" -- "${APPROVAL_INPUTS[@]}" \
+    && docker image inspect "paynorte-payments-api:$approved" >/dev/null 2>&1; then
+    echo "$approved"
+    return 0
   fi
+  echo "### A imagem deste commit ainda não foi aprovada: construindo e testando" >&2
+  scripts/lab/images.sh >&2
+  echo "$commit"
 }
 
 start_registry() {
@@ -93,11 +105,28 @@ start_cluster() {
   docker exec "$NODE" mkdir -p "/etc/containerd/certs.d/$REGISTRY_ALIAS:5000"
   printf '[host."http://%s:5000"]\n  capabilities = ["pull", "resolve"]\n' "$REGISTRY" \
     | docker exec --interactive "$NODE" cp /dev/stdin "/etc/containerd/certs.d/$REGISTRY_ALIAS:5000/hosts.toml"
+  [[ -z $MIRROR ]] || use_mirror
   for _ in $(seq 1 60); do
     kubectl get --raw /readyz >/dev/null 2>&1 && break
     sleep 2
   done
   kubectl wait --for=condition=Ready "node/$NODE" --timeout=180s
+}
+
+# O containerd do nó busca cada registro de origem no espelho, que guarda as imagens com o caminho do registro na frente.
+use_mirror() {
+  local registry
+  if ! docker inspect "$MIRROR_CONTAINER" --format '{{json .NetworkSettings.Networks.kind}}' | grep -qF "\"$MIRROR_CONTAINER\""; then
+    docker network connect kind "$MIRROR_CONTAINER"
+  fi
+  for registry in $(docker exec "$MIRROR_CONTAINER" ls /var/lib/registry/docker/registry/v2/repositories); do
+    # só os registros de origem; a imagem da API vai para o registro do laboratório, como no local
+    [[ $registry == *.* ]] || continue
+    docker exec "$NODE" mkdir -p "/etc/containerd/certs.d/$registry"
+    printf '[host."http://%s:5000/v2/%s"]\n  capabilities = ["pull", "resolve"]\n  override_path = true\n' \
+      "$MIRROR_CONTAINER" "$registry" \
+      | docker exec --interactive "$NODE" cp /dev/stdin "/etc/containerd/certs.d/$registry/hosts.toml"
+  done
 }
 
 # Publica só no registro local e devolve o digest que o registro guardou.
@@ -161,7 +190,7 @@ show_status() {
 }
 
 up() {
-  local commit digest
+  local commit approved digest
   mkdir -p "$SECRETS"
   chmod 700 "$SECRETS"
   if [[ -n "$(git status --porcelain -- application kubernetes)" ]]; then
@@ -169,13 +198,16 @@ up() {
     exit 2
   fi
   commit="$(git rev-parse HEAD)"
-  ensure_approved_image "$commit"
+  approved="$(approved_image "$commit")"
+  if [[ $approved != "$commit" ]]; then
+    echo "imagem aprovada no commit ${approved:0:7}: a API, a política e os testes não mudaram desde então"
+  fi
   echo "### Registro local"
   start_registry
   echo "### Cluster"
   start_cluster
   echo "### Imagem"
-  digest="$(push_image "$commit")"
+  digest="$(push_image "$approved")"
   echo "$IMAGE@$digest"
   echo "### Assinatura da imagem aprovada"
   ensure_signing_key

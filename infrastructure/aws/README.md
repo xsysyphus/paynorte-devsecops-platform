@@ -1,7 +1,10 @@
 # Infraestrutura AWS
 
-Proposta em Terraform, **sem nenhuma implantação**. Cada módulo tem testes com provider simulado, o que não substitui um
-`terraform plan` em uma conta real.
+A proposta para a PayNorte (`identity`, `dev`, `hml` e `prd`) está em Terraform, **sem implantação**. Cada módulo tem testes
+com provider simulado, o que não substitui um `terraform plan` em uma conta real.
+
+O ambiente `lab` é outra coisa: ele está aplicado numa conta própria e roda o laboratório numa máquina sem internet. Veja
+[environments/lab](environments/lab/README.md).
 
 ## Onde está cada parte da proposta
 
