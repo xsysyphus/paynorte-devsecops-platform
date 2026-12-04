@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Verificações do projeto. O CI chama este mesmo script, então o resultado local vale para o pipeline.
-# Uso: scripts/verify.sh [app|ai|gate|policies|manifests|terraform|workflows ...]
+# Uso: scripts/verify.sh [app|ai|gate|policies|manifests|observability|terraform|workflows ...]
 #      sem argumento, roda tudo e para no primeiro erro
 set -euo pipefail
 
@@ -42,11 +42,19 @@ verify_policies() {
 
 verify_manifests() {
   local overlay
-  for overlay in kubernetes/overlays/*/ argocd/projects argocd/applications kyverno/native; do
+  for overlay in kubernetes/overlays/*/ observability argocd/projects argocd/applications kyverno/native; do
     echo "== $overlay"
     kubectl kustomize "$overlay" |
       kubeconform -strict -summary -kubernetes-version "$K8S_VERSION" -schema-location default -schema-location "$CRDS" -
   done
+}
+
+verify_observability() {
+  promtool check config --syntax-only observability/prometheus/prometheus.yaml
+  promtool check rules observability/prometheus/rules/*.yaml
+  promtool test rules observability/prometheus/tests/*.yaml
+  amtool check-config observability/alertmanager/alertmanager.yaml
+  (cd observability && python3 -m unittest discover -s tests)
 }
 
 verify_terraform() {
@@ -95,7 +103,7 @@ verify_workflows() {
   for file in scripts/*.sh scripts/*/*.sh security/scripts/*.sh; do bash -n "$file"; done
 }
 
-ALL=(workflows gate manifests policies terraform ai app)
+ALL=(workflows gate manifests policies observability terraform ai app)
 [[ $# -gt 0 ]] || set -- "${ALL[@]}"
 for target in "$@"; do
   declare -F "verify_$target" >/dev/null || { echo "verificação desconhecida: $target" >&2; exit 2; }

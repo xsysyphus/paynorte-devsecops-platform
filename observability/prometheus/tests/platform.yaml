@@ -1,0 +1,141 @@
+rule_files:
+  - ../rules/platform.yaml
+
+evaluation_interval: 1m
+
+tests:
+  - name: OOMKilled - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_last_terminated_reason{namespace="payments",pod="payments-api-7d4f8c9b-abcde",container="payments-api",reason="OOMKilled"}'
+        values: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+      - series: 'kube_pod_container_status_restarts_total{namespace="payments",pod="payments-api-7d4f8c9b-abcde",container="payments-api"}'
+        values: 0 0 0 0 0 0 0 0 0 0 1 1 1 1 1 1 1 1 1 1
+    alert_rule_test:
+      - alertname: OOMKilled
+        eval_time: 14m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: platform
+              namespace: payments
+              pod: payments-api-7d4f8c9b-abcde
+              container: payments-api
+              reason: OOMKilled
+            exp_annotations:
+              summary: "Container terminado por OOMKilled"
+              description: "O container payments-api no pod payments-api-7d4f8c9b-abcde (namespace payments) foi terminado por falta de memória e reiniciou nos últimos 10 minutos.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/oomkilled.md"
+
+  - name: OOMKilled - não deve disparar sem restart recente
+    interval: 1m
+    input_series:
+      - series: 'kube_pod_container_status_last_terminated_reason{namespace="payments",pod="payments-api-7d4f8c9b-abcde",container="payments-api",reason="OOMKilled"}'
+        values: 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+      - series: 'kube_pod_container_status_restarts_total{namespace="payments",pod="payments-api-7d4f8c9b-abcde",container="payments-api"}'
+        values: 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5 5
+    alert_rule_test:
+      - alertname: OOMKilled
+        eval_time: 14m
+        exp_alerts: []
+
+  - name: MemoriaContainerAlta - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{namespace="payments",pod="payments-api-abc",container="payments-api"}'
+        values: 950000000 950000000 950000000 950000000 950000000 950000000 950000000 950000000 950000000 950000000 950000000 950000000
+      - series: 'kube_pod_container_resource_limits{namespace="payments",pod="payments-api-abc",container="payments-api",resource="memory",unit="bytes"}'
+        values: 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+    alert_rule_test:
+      - alertname: MemoriaContainerAlta
+        eval_time: 12m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: platform
+              namespace: payments
+              pod: payments-api-abc
+              container: payments-api
+            exp_annotations:
+              summary: "Memória do container acima de 85% do limite"
+              description: "O container payments-api (pod payments-api-abc, namespace payments) está usando 88.48% do limite de memória.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/oomkilled.md"
+
+  - name: MemoriaContainerAlta - não deve disparar abaixo do limiar
+    interval: 1m
+    input_series:
+      - series: 'container_memory_working_set_bytes{namespace="payments",pod="payments-api-abc",container="payments-api"}'
+        values: 500000000 500000000 500000000 500000000 500000000 500000000 500000000 500000000 500000000 500000000 500000000 500000000
+      - series: 'kube_pod_container_resource_limits{namespace="payments",pod="payments-api-abc",container="payments-api",resource="memory",unit="bytes"}'
+        values: 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824 1073741824
+    alert_rule_test:
+      - alertname: MemoriaContainerAlta
+        eval_time: 12m
+        exp_alerts: []
+
+  - name: CPUThrottlingAlto - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'container_cpu_cfs_throttled_periods_total{namespace="payments",pod="payments-api-abc",container="payments-api"}'
+        values: 0 40 80 120 160 200 240 280 320 360 400 440 480 520 560
+      - series: 'container_cpu_cfs_periods_total{namespace="payments",pod="payments-api-abc",container="payments-api"}'
+        values: 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500
+    alert_rule_test:
+      - alertname: CPUThrottlingAlto
+        eval_time: 15m
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              team: platform
+              namespace: payments
+              pod: payments-api-abc
+              container: payments-api
+            exp_annotations:
+              summary: "Throttling de CPU acima de 25%"
+              description: "O container payments-api (pod payments-api-abc, namespace payments) está com 40% de períodos throttled.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/oomkilled.md"
+
+  - name: CPUThrottlingAlto - não deve disparar com throttling baixo
+    interval: 1m
+    input_series:
+      - series: 'container_cpu_cfs_throttled_periods_total{namespace="payments",pod="payments-api-abc",container="payments-api"}'
+        values: 0 1 2 3 4 5 6 7 8 10 12 14 16 18 21
+      - series: 'container_cpu_cfs_periods_total{namespace="payments",pod="payments-api-abc",container="payments-api"}'
+        values: 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500
+    alert_rule_test:
+      - alertname: CPUThrottlingAlto
+        eval_time: 15m
+        exp_alerts: []
+
+  - name: ReplicasAbaixoEsperado - deve disparar
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="payments",deployment="payments-api"}'
+        values: 3 3 3 3 3 3 2 2 2 2 2 2
+      - series: 'kube_deployment_spec_replicas{namespace="payments",deployment="payments-api"}'
+        values: 3 3 3 3 3 3 3 3 3 3 3 3
+    alert_rule_test:
+      - alertname: ReplicasAbaixoEsperado
+        eval_time: 12m
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              team: platform
+              namespace: payments
+              deployment: payments-api
+            exp_annotations:
+              summary: "Réplicas disponíveis abaixo do especificado"
+              description: "O deployment payments-api (namespace payments) tem menos réplicas disponíveis do que o especificado.\n"
+              runbook_url: "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/api-indisponivel.md"
+
+  - name: ReplicasAbaixoEsperado - não deve disparar com réplicas iguais
+    interval: 1m
+    input_series:
+      - series: 'kube_deployment_status_replicas_available{namespace="payments",deployment="payments-api"}'
+        values: 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+      - series: 'kube_deployment_spec_replicas{namespace="payments",deployment="payments-api"}'
+        values: 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+    alert_rule_test:
+      - alertname: ReplicasAbaixoEsperado
+        eval_time: 14m
+        exp_alerts: []

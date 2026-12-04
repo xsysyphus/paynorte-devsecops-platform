@@ -21,6 +21,7 @@ jobs:
           - { target: gate, title: "Gate: testes", with: "pytest e Ruff", tools: uv }
           - { target: policies, title: "Kyverno: políticas", with: "Kyverno CLI e pytest", tools: uv kyverno }
           - { target: manifests, title: "Kubernetes e Argo CD: formato", with: "kubeconform", tools: kubectl kubeconform }
+          - { target: observability, title: "Alertas e painéis", with: "promtool, amtool e unittest", tools: promtool amtool }
           - { target: terraform, title: "Terraform da AWS: testes", with: "Terraform", tools: terraform }
           - { target: workflows, title: "Workflows: segurança", with: "actionlint e regras do projeto", tools: actionlint }
     steps:

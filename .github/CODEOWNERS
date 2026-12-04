@@ -13,3 +13,4 @@
 /argocd/                        @xsysyphus
 /infrastructure/                @xsysyphus
 /kubernetes/                    @xsysyphus
+/observability/                 @xsysyphus

@@ -14,6 +14,8 @@ Solução para a **PayNorte, uma instituição de pagamento fictícia**. Todos o
   (CVE-2024-1597, injeção de SQL)
 - **Kubernetes:** [API](kubernetes/base/payments-api) e [ambiente local](kubernetes/overlays/dev)
 - **Diferenciais:** [Argo CD](argocd), [Kyverno](kyverno) e segredos fora do Git
+- **Observabilidade:** [Prometheus, Alertmanager e Grafana](observability), com um
+  [roteiro de resposta](docs/runbooks) para cada alerta
 
 **Parte 2: apresentação**
 
@@ -43,6 +45,7 @@ scripts/demo/gate-bloqueia.sh       # 1. bloqueia uma falha crítica
 scripts/demo/container-sem-root.sh  # 2. mostra a imagem sem root
 scripts/demo/kubernetes.sh          # 3. mostra a API no Kubernetes
 scripts/demo/argocd.sh              # 4. desfaz uma mudança direta
+scripts/demo/alertas.sh             # 5. transforma uma varredura de chaves Pix em alerta
 ```
 
 Depois de reiniciar o computador, use `scripts/lab/cluster.sh start`. Para executar os testes do código, use `scripts/verify.sh`.

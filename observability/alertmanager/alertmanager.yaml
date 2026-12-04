@@ -1,0 +1,26 @@
+# Cada time recebe os próprios alertas. No laboratório os destinos não têm integração: os alertas aparecem no
+# Alertmanager e no Grafana. Em produção, cada destino ganha o PagerDuty ou o Slack, com a chave lida de um Secret
+# montado (routing_key_file, api_url_file), e nunca escrita neste arquivo.
+route:
+  receiver: plantao-plataforma
+  group_by: [alertname, namespace]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+  routes:
+    - receiver: seguranca
+      matchers: ['team="security"']
+      repeat_interval: 1h
+    - receiver: plantao-pagamentos
+      matchers: ['team="payments"']
+
+inhibit_rules:
+  # com a API fora do ar, erro, latência e pool de conexões são consequência e só fariam barulho
+  - source_matchers: ['alertname="APIForaDoAr"']
+    target_matchers: ['team="payments"', 'alertname!="APIForaDoAr"']
+    equal: [namespace]
+
+receivers:
+  - name: plantao-plataforma
+  - name: plantao-pagamentos
+  - name: seguranca

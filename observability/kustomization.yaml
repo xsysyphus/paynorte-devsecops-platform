@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: observability
+resources:
+  - kubernetes/namespace.yaml
+  - kubernetes/prometheus.yaml
+  - kubernetes/alertmanager.yaml
+  - kubernetes/kube-state-metrics.yaml
+  - kubernetes/grafana.yaml
+# o nome gerado muda com o conteúdo: alterar uma regra ou painel reinicia o pod com a versão nova
+configMapGenerator:
+  - name: prometheus-config
+    files: [prometheus/prometheus.yaml]
+  - name: prometheus-rules
+    files:
+      - prometheus/rules/payments-api.yaml
+      - prometheus/rules/platform.yaml
+      - prometheus/rules/security.yaml
+  - name: alertmanager-config
+    files: [alertmanager/alertmanager.yaml]
+  - name: grafana-datasources
+    files: [grafana/provisioning/datasources/prometheus.yaml]
+  - name: grafana-providers
+    files: [grafana/provisioning/dashboards/dashboards.yaml]
+  - name: grafana-dashboards
+    files:
+      - grafana/dashboards/api-pagamentos.json
+      - grafana/dashboards/plataforma-kubernetes.json
+      - grafana/dashboards/seguranca-pix.json
+      - grafana/dashboards/visao-executiva.json
