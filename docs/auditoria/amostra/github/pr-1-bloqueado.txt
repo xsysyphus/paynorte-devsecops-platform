@@ -1,0 +1,29 @@
+# PR #1: driver PostgreSQL 42.7.1 (CVE-2024-1597, crítica), aberto de propósito. Coletado em 2026-12-04T23:52:36Z com gh pr checks 1.
+estado: OPEN | integração: BEHIND | commit: 6bc8d4e5be06187d49774d2d96b42644a4f085a2
+
+fail     3. Dependências (Trivy)                                 https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352372848
+fail     5. Imagem da API (Trivy)                                https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352382786
+fail     Imagem payments-api: varredura e gate                   https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288175
+fail     Resultado final                                         https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145352281246
+fail     Verificações / Código: varreduras e gate                https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288217
+pass     1. Segredos (Gitleaks)                                  https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352362735
+pass     2. Código-fonte (Semgrep)                               https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352368046
+pass     4. Configuração (Trivy)                                 https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352377712
+pass     6. Imagem dos agentes de IA (Trivy)                     https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352387343
+pass     7. Ataque simulado (ZAP)                                https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352391677
+pass     8. Testes e validações                                  https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145352395908
+pass     Agentes de IA / Analisar com os agentes                 https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145351430167
+pass     Agentes de IA / Publicar o comentário                   https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145351823727
+pass     Ataque simulado: ZAP e gate                             https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145351430022
+pass     Imagem ai-security-intelligence: varredura e gate       https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350287696
+pass     Preparar os checks e o comentário                       https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145352143946
+pass     Publicar os checks e o comentário                       https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145352281145
+pass     Verificações / Agentes de IA: testes                    https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288136
+pass     Verificações / Alertas e painéis                        https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288402
+pass     Verificações / API Java: testes                         https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288332
+pass     Verificações / Gate: testes                             https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288500
+pass     Verificações / Kubernetes e Argo CD: formato            https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288294
+pass     Verificações / Kyverno: políticas                       https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288521
+pass     Verificações / Terraform da AWS: testes                 https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288253
+pass     Verificações / Workflows: segurança                     https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47421317173/job/145350288457
+skipping Agentes de IA: recomendação (não decide)                https://github.com/xsysyphus/paynorte-devsecops-platform/runs/145351889214

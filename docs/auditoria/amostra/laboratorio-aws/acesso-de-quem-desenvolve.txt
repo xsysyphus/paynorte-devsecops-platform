@@ -1,0 +1,9 @@
+# Máquina do laboratório na AWS, commit 2a0a690, namespace paynorte-dev, em 2026-12-04T23:31:35Z
+# Comando: kubectl -n paynorte-dev auth can-i <verbo> <recurso> --as=pessoa --as-group=paynorte:developers
+# Regras: kubernetes/base/guardrails/rbac.yaml
+get pods                 yes
+list deployments.apps    yes
+patch deployments.apps   no
+delete pods              no
+create pods/exec         no
+get secrets              no

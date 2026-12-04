@@ -54,9 +54,13 @@ prometheus="$(forward observability prometheus 9090)"
 alertmanager="$(forward observability alertmanager 9093)"
 
 echo
-echo "### 2. O Prometheus lê as duas réplicas da API"
+echo "### 2. O Prometheus lê as réplicas da API"
+# só as réplicas que existem agora: um pod recém-substituído continua na consulta por alguns minutos
+replicas="$(kubectl --namespace paynorte-dev get pods --selector app.kubernetes.io/name=payments-api \
+  --output jsonpath='{.items[*].metadata.name}')"
 curl --silent --fail --get --data-urlencode 'query=up{job="payments-api"}' "$prometheus/api/v1/query" \
-  | jq -r '.data.result[] | "\(.metric.pod): \(if .value[1] == "1" then "no ar" else "fora" end)"'
+  | jq -r --arg replicas "$replicas" '($replicas | split(" ")) as $pods | .data.result[]
+      | select(.metric.pod as $pod | $pods | index($pod)) | "\(.metric.pod): \(if .value[1] == "1" then "no ar" else "fora" end)"'
 
 # um alerta de uma execução anterior seria confundido com o novo: espera ele se apagar sozinho
 if [[ "$(active | jq 'length')" != 0 ]]; then

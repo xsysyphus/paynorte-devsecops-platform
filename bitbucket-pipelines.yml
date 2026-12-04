@@ -1,0 +1,38 @@
+# Modelo para o Bitbucket Pipelines da PayNorte: os mesmos scripts e as mesmas regras do gate que rodam no GitHub Actions.
+# Na PayNorte, a restrição da branch main exige estes dois passos verdes para aceitar o merge.
+image: ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391
+
+definitions:
+  steps:
+    - step: &codigo
+        name: "Código: segredos, código, dependências e configuração, com o gate"
+        clone:
+          depth: full
+        script:
+          - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl git jq python3 unzip > /dev/null
+          - scripts/install-tools.sh jdk maven gitleaks trivy uv
+          - mkdir -p reports
+          - security/scripts/scan.sh source reports
+          - python3 security/gate/gate.py --stage source --reports reports --output reports/gate-source.json --commit "$BITBUCKET_COMMIT"
+        artifacts:
+          - reports/**
+    - step: &imagem
+        name: "Imagem da API: varredura, SBOM e gate"
+        services:
+          - docker
+        script:
+          - apt-get update -qq && apt-get install -y -qq --no-install-recommends ca-certificates curl python3 > /dev/null
+          - scripts/install-tools.sh trivy
+          - mkdir -p reports
+          - docker build --tag paynorte-payments-api:ci application
+          - security/scripts/scan.sh image reports paynorte-payments-api:ci
+          - python3 security/gate/gate.py --stage image --reports reports --output reports/gate-image.json --commit "$BITBUCKET_COMMIT"
+        artifacts:
+          - reports/**
+
+pipelines:
+  pull-requests:
+    "**":
+      - parallel:
+          - step: *codigo
+          - step: *imagem

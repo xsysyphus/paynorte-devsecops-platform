@@ -1,0 +1,805 @@
+{
+  "commit": "2a0a690dc68ade633532f4109648d8f2f5b8245f",
+  "passed": true,
+  "total": 133,
+  "checks": [
+    {
+      "title": "configuração segura e imagem assinada aceitas: Pod",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "configuração segura e imagem assinada aceitas: Deployment",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "configuração segura e imagem assinada aceitas: StatefulSet",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "configuração segura e imagem assinada aceitas: DaemonSet",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "configuração segura e imagem assinada aceitas: Job",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "configuração segura e imagem assinada aceitas: CronJob",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação privileged",
+      "expected": "aceito > kyverno:(disallow-privileged|disallow-privileged,require-hardening|require-hardening)",
+      "actual": "aceito > kyverno:disallow-privileged,require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação privileged",
+      "expected": "aceito > nativa:(disallow-privileged|disallow-privileged,require-hardening|require-hardening)",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação init-privileged",
+      "expected": "aceito > kyverno:(disallow-privileged|disallow-privileged,require-hardening|require-hardening)",
+      "actual": "aceito > kyverno:disallow-privileged,require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação init-privileged",
+      "expected": "aceito > nativa:(disallow-privileged|disallow-privileged,require-hardening|require-hardening)",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação host-network",
+      "expected": "aceito > kyverno:disallow-privileged",
+      "actual": "aceito > kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação host-network",
+      "expected": "aceito > nativa:disallow-privileged",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação host-pid",
+      "expected": "aceito > kyverno:disallow-privileged",
+      "actual": "aceito > kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação host-pid",
+      "expected": "aceito > nativa:disallow-privileged",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação host-ipc",
+      "expected": "aceito > kyverno:disallow-privileged",
+      "actual": "aceito > kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação host-ipc",
+      "expected": "aceito > nativa:disallow-privileged",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação host-path",
+      "expected": "aceito > kyverno:disallow-privileged",
+      "actual": "aceito > kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação host-path",
+      "expected": "aceito > nativa:disallow-privileged",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação host-port",
+      "expected": "aceito > kyverno:disallow-privileged",
+      "actual": "aceito > kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação host-port",
+      "expected": "aceito > nativa:disallow-privileged",
+      "actual": "aceito > nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação pod-non-root-missing",
+      "expected": "aceito > kyverno:require-non-root",
+      "actual": "aceito > kyverno:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação pod-non-root-missing",
+      "expected": "aceito > nativa:require-non-root",
+      "actual": "aceito > nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação container-overrides-non-root",
+      "expected": "aceito > kyverno:require-non-root",
+      "actual": "aceito > kyverno:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação container-overrides-non-root",
+      "expected": "aceito > nativa:require-non-root",
+      "actual": "aceito > nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação pod-uid-zero",
+      "expected": "aceito > kyverno:require-non-root",
+      "actual": "aceito > kyverno:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação pod-uid-zero",
+      "expected": "aceito > nativa:require-non-root",
+      "actual": "aceito > nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação container-uid-zero",
+      "expected": "aceito > kyverno:require-non-root",
+      "actual": "aceito > kyverno:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação container-uid-zero",
+      "expected": "aceito > nativa:require-non-root",
+      "actual": "aceito > nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação init-uid-zero",
+      "expected": "aceito > kyverno:require-non-root",
+      "actual": "aceito > kyverno:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação init-uid-zero",
+      "expected": "aceito > nativa:require-non-root",
+      "actual": "aceito > nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação escalation-missing",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação escalation-missing",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação escalation",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação escalation",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação writable-root",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação writable-root",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação no-drop",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação no-drop",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação partial-drop",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação partial-drop",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação added-capability",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação added-capability",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação seccomp-missing",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação seccomp-missing",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação seccomp-override",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação seccomp-override",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação token-mounted",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação token-mounted",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação token-default",
+      "expected": "aceito > kyverno:require-hardening",
+      "actual": "aceito > kyverno:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação token-default",
+      "expected": "aceito > nativa:require-hardening",
+      "actual": "aceito > nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação no-resources",
+      "expected": "aceito > kyverno:require-resources",
+      "actual": "aceito > kyverno:require-resources",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação no-resources",
+      "expected": "aceito > nativa:require-resources",
+      "actual": "aceito > nativa:require-resources",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação no-memory-limit",
+      "expected": "aceito > kyverno:require-resources",
+      "actual": "aceito > kyverno:require-resources",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação no-memory-limit",
+      "expected": "aceito > nativa:require-resources",
+      "actual": "aceito > nativa:require-resources",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação no-cpu-request",
+      "expected": "aceito > kyverno:require-resources",
+      "actual": "aceito > kyverno:require-resources",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação no-cpu-request",
+      "expected": "aceito > nativa:require-resources",
+      "actual": "aceito > nativa:require-resources",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação tag-only",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação tag-only",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação no-tag",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação no-tag",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação other-owner",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação other-owner",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação unknown-name",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação unknown-name",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação prefix",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação prefix",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação lookalike",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação lookalike",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação suffix",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação suffix",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação short-digest",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação short-digest",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "Kyverno, violação init-image",
+      "expected": "aceito > kyverno:restrict-images",
+      "actual": "aceito > kyverno:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "regra nativa, violação init-image",
+      "expected": "aceito > nativa:restrict-images",
+      "actual": "aceito > nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "recusado antes de criar pods: Deployment",
+      "expected": "kyverno:disallow-privileged",
+      "actual": "kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "recusado antes de criar pods: StatefulSet",
+      "expected": "kyverno:disallow-privileged",
+      "actual": "kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "recusado antes de criar pods: DaemonSet",
+      "expected": "kyverno:disallow-privileged",
+      "actual": "kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "recusado antes de criar pods: Job",
+      "expected": "kyverno:disallow-privileged",
+      "actual": "kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "recusado antes de criar pods: CronJob",
+      "expected": "kyverno:disallow-privileged",
+      "actual": "kyverno:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "imagem do laboratório recusada em produção",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "imagem cuja assinatura não pode ser conferida é recusada",
+      "expected": "kyverno:verify-signatures-lab",
+      "actual": "kyverno:verify-signatures-lab",
+      "ok": true
+    },
+    {
+      "title": "pod seguro é criado",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "pod privilegiado é recusado",
+      "expected": "recusado:nativa",
+      "actual": "recusado:nativa",
+      "ok": true
+    },
+    {
+      "title": "e não existe no cluster",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    },
+    {
+      "title": "container de depuração é recusado pela regra certa",
+      "expected": "paynorte-disallow-ephemeral-containers",
+      "actual": "paynorte-disallow-ephemeral-containers",
+      "ok": true
+    },
+    {
+      "title": "e não entra no pod",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    },
+    {
+      "title": "pod seguro é recusado enquanto o Kyverno não responde",
+      "expected": "recusado:webhook-fora-do-ar",
+      "actual": "recusado:webhook-fora-do-ar",
+      "ok": true
+    },
+    {
+      "title": "pod privilegiado também é recusado",
+      "expected": "recusado:(nativa|webhook-fora-do-ar)",
+      "actual": "recusado:nativa",
+      "ok": true
+    },
+    {
+      "title": "namespaces fora das políticas continuam funcionando",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "os webhooks sumiram",
+      "expected": "ausentes",
+      "actual": "ausentes",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, pod seguro aceito",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação privileged",
+      "expected": "nativa:(disallow-privileged|disallow-privileged,require-hardening|require-hardening)",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação init-privileged",
+      "expected": "nativa:(disallow-privileged|disallow-privileged,require-hardening|require-hardening)",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação host-network",
+      "expected": "nativa:disallow-privileged",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação host-pid",
+      "expected": "nativa:disallow-privileged",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação host-ipc",
+      "expected": "nativa:disallow-privileged",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação host-path",
+      "expected": "nativa:disallow-privileged",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação host-port",
+      "expected": "nativa:disallow-privileged",
+      "actual": "nativa:disallow-privileged",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação pod-non-root-missing",
+      "expected": "nativa:require-non-root",
+      "actual": "nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação container-overrides-non-root",
+      "expected": "nativa:require-non-root",
+      "actual": "nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação pod-uid-zero",
+      "expected": "nativa:require-non-root",
+      "actual": "nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação container-uid-zero",
+      "expected": "nativa:require-non-root",
+      "actual": "nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação init-uid-zero",
+      "expected": "nativa:require-non-root",
+      "actual": "nativa:require-non-root",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação escalation-missing",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação escalation",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação writable-root",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação no-drop",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação partial-drop",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação added-capability",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação seccomp-missing",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação seccomp-override",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação token-mounted",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação token-default",
+      "expected": "nativa:require-hardening",
+      "actual": "nativa:require-hardening",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação no-resources",
+      "expected": "nativa:require-resources",
+      "actual": "nativa:require-resources",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação no-memory-limit",
+      "expected": "nativa:require-resources",
+      "actual": "nativa:require-resources",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação no-cpu-request",
+      "expected": "nativa:require-resources",
+      "actual": "nativa:require-resources",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação tag-only",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação no-tag",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação other-owner",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação unknown-name",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação prefix",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação lookalike",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação suffix",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação short-digest",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, violação init-image",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "sem o Kyverno, imagem do laboratório recusada em produção",
+      "expected": "nativa:restrict-images",
+      "actual": "nativa:restrict-images",
+      "ok": true
+    },
+    {
+      "title": "LIMITE CONHECIDO: com 0 réplicas, a assinatura não é conferida",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    },
+    {
+      "title": "sem simulação, o pod privilegiado é recusado",
+      "expected": "recusado:nativa",
+      "actual": "recusado:nativa",
+      "ok": true
+    },
+    {
+      "title": "Deployment inseguro: a criação do pod é recusada",
+      "expected": "[1-9][0-9]*",
+      "actual": "4",
+      "ok": true
+    },
+    {
+      "title": "Deployment inseguro: nenhum pod existe",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    },
+    {
+      "title": "pod privilegiado é recusado assim que o Kyverno volta",
+      "expected": "recusado:(nativa|kyverno)",
+      "actual": "recusado:nativa",
+      "ok": true
+    },
+    {
+      "title": "os webhooks voltaram",
+      "expected": "presentes",
+      "actual": "presentes",
+      "ok": true
+    },
+    {
+      "title": "pod seguro volta a ser aceito",
+      "expected": "aceito",
+      "actual": "aceito",
+      "ok": true
+    }
+  ]
+}

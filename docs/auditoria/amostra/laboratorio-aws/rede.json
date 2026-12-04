@@ -1,0 +1,91 @@
+{
+  "commit": "2a0a690dc68ade633532f4109648d8f2f5b8245f",
+  "passed": true,
+  "total": 14,
+  "checks": [
+    {
+      "title": "controle: API pronta, com acesso ao banco",
+      "expected": "2",
+      "actual": "2",
+      "ok": true
+    },
+    {
+      "title": "controle: pod sem rótulo sai do cluster",
+      "expected": "conecta",
+      "actual": "conecta",
+      "ok": true
+    },
+    {
+      "title": "controle: pod de outro namespace sai do cluster",
+      "expected": "conecta",
+      "actual": "conecta",
+      "ok": true
+    },
+    {
+      "title": "controle: pod trancado chega ao DNS, a única saída liberada",
+      "expected": "conecta",
+      "actual": "conecta",
+      "ok": true
+    },
+    {
+      "title": "cliente autorizado chega à API",
+      "expected": "conecta",
+      "actual": "conecta",
+      "ok": true
+    },
+    {
+      "title": "cliente autorizado chega à API pelo nome do Service",
+      "expected": "conecta",
+      "actual": "conecta",
+      "ok": true
+    },
+    {
+      "title": "pod sem rótulo não chega à API",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "pod de outro namespace não chega à API",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "cliente autorizado não chega ao Actuator",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "Prometheus falso, em outro namespace, não chega ao Actuator",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "cliente autorizado não chega ao banco",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "pod de outro namespace não chega ao banco",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "sem regra de saída, nem o cliente autorizado chega à API",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "sem regra de saída, o pod não sai do cluster",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    }
+  ]
+}

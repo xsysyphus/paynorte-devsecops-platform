@@ -32,7 +32,7 @@ As rotas são `POST /api/v1/payments`, `GET /api/v1/payments`, `GET /api/v1/paym
 
 O Alertmanager entrega os alertas ao destino `plantao-pagamentos`, e o painel API de Pagamentos do Grafana mostra erro e
 latência por endpoint.
-Nota: A aplicação, as políticas e o Argo CD já rodaram no laboratório local (Kind). Este procedimento ainda não foi ensaiado, e nenhum workflow foi executado no GitHub.
+Este procedimento ainda não foi ensaiado. A aplicação, as políticas e o Argo CD rodam no laboratório, e o CI roda em cada PR.
 
 ## Diagnóstico
 

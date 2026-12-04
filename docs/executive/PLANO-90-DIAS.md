@@ -1,11 +1,14 @@
 # Plano de 90 Dias: PayNorte Secure Platform
 
 Documento para o diretor de tecnologia e o time de plataforma. As atividades consideram o
-ambiente descrito no Discovery: Java/Spring Boot, Go, Python, EKS, Argo CD, Bitbucket
-(espelhado para GitHub Actions durante a migração), RDS PostgreSQL, MongoDB, SQS e SNS.
+ambiente descrito no Discovery: Java/Spring Boot, Go, Python, EKS, Argo CD, Bitbucket com
+Bitbucket Pipelines, RDS PostgreSQL, MongoDB, SQS e SNS. O Bitbucket continua: o gate é um script
+e um arquivo de regras, e roda no Bitbucket Pipelines do mesmo jeito que roda no CI desta demonstração.
 
-O plano não para as entregas de produto. Atividades de contenção da primeira semana vêm
-antes das fases. Cada atividade tem ID único usado nas dependências.
+Nenhuma atividade exige parar uma entrega. A correção de biblioteca sai em PR separado da feature,
+mudança estrutural não acontece em dia crítico da folha, e a dívida antiga entra como exceção com
+dono e prazo, para o gate barrar o que é novo desde a primeira semana. Atividades de contenção da
+primeira semana vêm antes das fases. Cada atividade tem ID único usado nas dependências.
 
 Para evitar parar as entregas, os gates entram primeiro em modo aviso (warn) e só depois
 bloqueiam (block), com piloto por serviço, janelas de mudança pré-definidas e critério de
@@ -276,7 +279,7 @@ Executar na ordem de risco, iniciando no dia 0.
 
 - Prioridade: Crítica
 - Responsável: Engenharia de plataforma
-- Dependências: F1-03, S1-06
+- Dependências: S1-06
 - Riscos: Gate muito rigoroso atrasar todas as entregas; exceções banalizarem o processo
 - Esforço: 4,0 pessoa-dias
 - Critério de conclusão: Script de gate executado em cada pull request; Semgrep, Trivy e
@@ -284,23 +287,26 @@ Executar na ordem de risco, iniciando no dia 0.
   exceções em arquivo versionado com ID, prazo de validade (risco aceito até 30 dias, falha
   crítica até 15 dias com dois aprovadores, falso positivo até 90 dias) e aprovador humano
   identificado; exceção vencida bloqueia o merge; primeira semana em modo warn,
-  segunda semana em block com override manual permitido, terceira semana em block pleno
+  segunda semana em block com override manual permitido, terceira semana em block pleno;
+  falhas que já existiam entram como exceção com dono e prazo, sem esperar a correção do
+  legado (F1-03), que segue em paralelo
 - Impacto operacional: Pull requests passam a ser bloqueados por falha de segurança;
   desenvolvedores precisam conhecer o arquivo de exceções
 - Apoio: Engenharia de segurança
 
-### F1-05: SBOM CycloneDX e assinatura keyless com Cosign
+### F1-05: SBOM CycloneDX e assinatura das imagens com Cosign
 
 - Prioridade: Alta
 - Responsável: Engenharia de plataforma
 - Dependências: F1-04
-- Riscos: Transparência do Rekor indisponível; chave do OIDC do GitHub Actions não
-  reconhecida pelo Fulcio
+- Riscos: Permissão de assinar concedida a mais pipelines do que o necessário; imagem
+  antiga sem assinatura bloqueada no rollback
 - Esforço: 3,0 pessoa-dias
-- Critério de conclusão: Toda imagem publicada no ECR (e espelhada no GHCR durante a
-  migração) tem SBOM CycloneDX anexado e assinatura keyless via Cosign com proveniência;
-  política Kyverno em modo Audit verificando assinatura; verificação manual com cosign
-  verify-attestation bem-sucedida para imagens Java, Go e Python
+- Critério de conclusão: Toda imagem publicada no ECR tem SBOM CycloneDX anexado e
+  assinatura com Cosign; no Bitbucket Pipelines, a chave fica no AWS KMS e o pipeline a usa
+  pelo OIDC, sem que ela saia do KMS; política Kyverno em modo Audit verificando assinatura;
+  verificação com cosign verify-attestation bem-sucedida para imagens Java, Go e Python. O
+  workflow de release desta demonstração já faz o mesmo no GitHub, com assinatura keyless
 - Impacto operacional: Nenhum; etapa adicional no build
 - Apoio: Engenharia de segurança
 
@@ -314,8 +320,8 @@ Executar na ordem de risco, iniciando no dia 0.
 - Esforço: 4,0 pessoa-dias
 - Critério de conclusão: Nenhum pod usa chave de acesso IAM; todas as permissões AWS são
   concedidas via IRSA ou EKS Pod Identity; roles com privilégio mínimo verificadas com IAM
-  Access Analyzer; serviços Go e Python adaptados para DefaultCredentialsProvider quando
-  necessário
+  Access Analyzer; serviços Java, Go e Python usam a cadeia padrão de credenciais do SDK
+  de cada linguagem, que lê o Pod Identity, sem chave estática como alternativa
 - Impacto operacional: Aplicações que leem credencial de arquivo ou variável de ambiente
   precisam ser adaptadas; piloto por serviço com janela de mudança
 - Apoio: Engenharia de aplicação
@@ -338,11 +344,12 @@ Executar na ordem de risco, iniciando no dia 0.
 
 - Prioridade: Alta
 - Responsável: Engenharia de segurança
-- Dependências: F1-04, F1-05, F1-07
+- Dependências: S1-06, S1-07
 - Riscos: Indicador medido errado distorcer meta da fase seguinte; evidência insuficiente
   para auditoria simulada
 - Esforço: 3,0 pessoa-dias
-- Critério de conclusão: Linha de base medida e documentada para cada indicador de sucesso;
+- Critério de conclusão: Linha de base medida na primeira semana para os indicadores que já
+  existem; os de assinatura e de admissão entram quando F1-05 e F1-07 terminam;
   matriz de controles inicial preenchida com as primeiras evidências; manifesto de hash
   gerado para cada evidência coletada
 - Impacto operacional: Nenhum; coleta e documentação
@@ -413,10 +420,10 @@ Executar na ordem de risco, iniciando no dia 0.
 - Dependências: S1-01
 - Riscos: Serviço interrompido por erro na migração; credencial travada em pipeline ativo
 - Esforço: 5,0 pessoa-dias
-- Critério de conclusão: Nenhum usuário IAM com política administrativa ativa fora do
-  Identity Center; todos os acessos administrativos concedidos exclusivamente via IAM
-  Identity Center com sessão de 1 hora; exceções documentadas, aprovadas e com prazo
-  máximo de 30 dias
+- Critério de conclusão: Nenhum usuário IAM com política administrativa ativa; o acesso
+  administrativo existe só no BreakGlass, que fica sem atribuição no dia a dia, é atribuído
+  na emergência com aprovação registrada e removido no fim (cada sessão dura 1 hora);
+  exceções documentadas, aprovadas e com prazo máximo de 30 dias
 - Impacto operacional: Equipes de desenvolvimento e operação precisam configurar AWS CLI v2
   com Identity Center; nenhuma chave de acesso de longa duração permanece ativa
 - Apoio: Engenharia de segurança
@@ -425,10 +432,12 @@ Migração em ondas:
 
 1. Gerar inventário de chaves IAM, último uso (via Credential Report e CloudTrail) e
    políticas associadas, separando as administrativas das de serviço.
-2. Começar por um time piloto: criar permission set equivalente no Identity Center,
-   atribuir ao usuário e confirmar que ele consegue executar as mesmas operações.
+2. Começar por um time piloto: criar o permission set pelo uso real, visto no CloudTrail e
+   no Access Analyzer, sem copiar a política administrativa; atribuir ao grupo e confirmar
+   que a pessoa executa as operações do dia a dia.
 3. Manter chave original ativa e Identity Center em paralelo por 48 horas úteis.
-4. Desativar (não apagar) a chave IAM; observar alarmes e logs por 72 horas.
+4. Desativar (não apagar) a chave IAM; observar alarmes e CloudTrail por um período que
+   inclua as rotinas mensais do serviço, como o fechamento da folha.
 5. Se não houver incidente, apagar a chave. Repetir para os demais usuários, em ondas
    de até 5 usuários por vez.
 6. A revisão final (zero usuários administrativos) é concluída na F3-01.
@@ -533,8 +542,9 @@ Migração em ondas:
 - Esforço: 3,0 pessoa-dias
 - Critério de conclusão: Todas as imagens usam base distroless nonroot (gcr.io/distroless/
   java25-debian13:nonroot para Java, equivalente para Go e Python); Kyverno
-  ImageValidatingPolicy bloqueia imagem que não declara runAsNonRoot: true; política em
-  Deny após uma semana sem violação em Audit
+  ValidatingPolicy bloqueia pod sem runAsNonRoot: true no securityContext, e a imagem
+  declara um usuário diferente de root; política em Deny após uma semana sem violação em
+  Audit
 - Impacto operacional: Rebuild de todas as imagens; piloto com um serviço de cada
   linguagem
 - Apoio: Engenharia de plataforma
@@ -561,7 +571,9 @@ Migração em ondas:
   parceiros ou clientes reais
 - Esforço: 2,5 pessoa-dias
 - Critério de conclusão: Regras gerenciadas que não geraram falso positivo em 30 dias de
-  contagem passam para block, e os limites por IP são ajustados ao tráfego medido; taxa de bloqueio monitorada e inferior a 0,1% do tráfego total;
+  contagem passam para block, e os limites por IP são ajustados ao tráfego medido; recusas
+  de clientes legítimos medidas por cliente e mantidas abaixo do limite acordado com o
+  negócio;
   procedimento de rollback documentado e testado; transição gradual: uma regra por vez,
   com intervalo de 48 horas entre cada
 - Impacto operacional: Tráfego malicioso passa a ser bloqueado; equipe de plantão precisa
@@ -591,8 +603,7 @@ Migração em ondas:
 - Esforço: 2,0 pessoa-dias
 - Critério de conclusão: Workflow semanal varre todas as imagens do ECR com Trivy;
   vulnerabilidade nova em imagem de produção gera ticket automático com severidade;
-  relatório comparativo entre semanas disponível no painel; GHCR também varrido enquanto
-  durar o espelhamento da migração
+  relatório comparativo entre semanas disponível no painel
 - Impacto operacional: Nenhum; automação
 
 ### F2-07: Integração dos agentes de IA de segurança (serviço separado)
@@ -870,7 +881,6 @@ Migração em ondas:
 - Separação do Pix iniciada, ou decisão de que a regra não se aplica documentada e validada
 - JVM ajustada e zero OOMKilled nos últimos 7 dias
 - Teste de recuperação de RDS, MongoDB e EKS executado com sucesso
-- Serviço de IA respondendo com pareceres consultivos
 - Migração para Identity Center concluída (zero usuários IAM administrativos)
 - NetworkPolicy restritiva em produção
 
@@ -984,7 +994,7 @@ Líder de plataforma: F3-08 (3,0) = 3,0
 
 ## Indicadores de sucesso
 
-Os indicadores têm linha de base medida na semana 1 (F1-08). Nenhum número é inventado;
+Os indicadores têm linha de base medida a partir da semana 1 (F1-08). Nenhum número é inventado;
 todos estão marcados como "a medir".
 
 - Usuários IAM administrativos ativos
@@ -1066,12 +1076,11 @@ Probabilidade baixa, impacto alto. Resposta: executar simulação no dia 75 (F3-
 deixando 15 dias para remediação; lacuna arquitetural que não puder ser resolvida em
 15 dias vai para o plano do próximo ciclo com aceite do compliance.
 
-### R6: Migração do Bitbucket para GitHub Actions atrasar
+### R6: Repositórios do Bitbucket com pipelines diferentes entre si
 
-Probabilidade média, impacto médio. Resposta: espelhamento automático mantém os dois
-ambientes sincronizados; gate roda nos dois lados durante o período de transição; se
-o GitHub Actions atrasar, o Bitbucket Pipelines com os mesmos scripts locais serve como
-fallback temporário.
+Probabilidade média, impacto médio. Resposta: um modelo único de pipeline chama os mesmos
+scripts de varredura e o mesmo gate desta demonstração; o check do gate é exigido no merge;
+repositório fora do modelo não recebe a role que publica no ECR.
 
 ### R7: Incidente de produção real durante o plano
 

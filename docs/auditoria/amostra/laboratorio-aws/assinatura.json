@@ -1,0 +1,61 @@
+{
+  "commit": "2a0a690dc68ade633532f4109648d8f2f5b8245f",
+  "passed": true,
+  "total": 9,
+  "checks": [
+    {
+      "title": "controle: a lista de assinaturas foi mesmo copiada",
+      "expected": "91eee49dfa518d46f669c0c97e8876782b45db34e26fc855128745221b06ff5d  -",
+      "actual": "91eee49dfa518d46f669c0c97e8876782b45db34e26fc855128745221b06ff5d  -",
+      "ok": true
+    },
+    {
+      "title": "imagem assinada",
+      "expected": "aceita",
+      "actual": "aceita",
+      "ok": true
+    },
+    {
+      "title": "imagem sem assinatura",
+      "expected": "recusada:.+",
+      "actual": "recusada:no signatures found",
+      "ok": true
+    },
+    {
+      "title": "imagem assinada com outra chave",
+      "expected": "recusada:.+",
+      "actual": "recusada:no matching attestations",
+      "ok": true
+    },
+    {
+      "title": "imagem com a assinatura copiada de outra",
+      "expected": "recusada:.+",
+      "actual": "recusada:no matching attestations",
+      "ok": true
+    },
+    {
+      "title": "imagem assinada, pelo Cosign",
+      "expected": "aceita",
+      "actual": "aceita",
+      "ok": true
+    },
+    {
+      "title": "imagem sem assinatura, pelo Cosign",
+      "expected": "recusada",
+      "actual": "recusada",
+      "ok": true
+    },
+    {
+      "title": "imagem assinada com outra chave, pelo Cosign",
+      "expected": "recusada",
+      "actual": "recusada",
+      "ok": true
+    },
+    {
+      "title": "imagem com a assinatura copiada, pelo Cosign",
+      "expected": "recusada",
+      "actual": "recusada",
+      "ok": true
+    }
+  ]
+}

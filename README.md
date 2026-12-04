@@ -2,35 +2,56 @@
 
 Solução para a **PayNorte, uma instituição de pagamento fictícia**. Todos os dados são sintéticos.
 
-![Arquitetura proposta: pipeline e ambiente AWS](docs/diagrams/arquitetura-proposta.png)
+![Pipeline: do pull request ao cluster](docs/diagrams/pipeline.png)
+
+## O que está provado
+
+- **Falha crítica barrada no PR.** O [PR #1](https://github.com/xsysyphus/paynorte-devsecops-platform/pull/1) fixa um driver do
+  PostgreSQL com injeção de SQL (CVE-2024-1597, crítica). As dependências e a imagem reprovam, e a main não aceita o PR, nem de
+  administrador.
+- **Imagem assinada na main.** O [release](https://github.com/xsysyphus/paynorte-devsecops-platform/actions/workflows/release.yml)
+  passa a imagem pelo gate, publica no GHCR pelo digest, assina sem chave guardada e anexa o SBOM. A última etapa confere a
+  assinatura.
+- **Laboratório numa máquina da AWS sem internet**, criada com Terraform e acessada só pelo Session Manager:
+  [133 de 133](docs/auditoria/amostra/laboratorio-aws/admissao.json) configurações inseguras recusadas, inclusive com o Kyverno
+  desligado; [9 de 9](docs/auditoria/amostra/laboratorio-aws/assinatura.json) testes de assinatura;
+  [14 de 14](docs/auditoria/amostra/laboratorio-aws/rede.json) testes de rede; quem desenvolve lê, mas não altera, não abre
+  shell e não lê segredos; o Argo CD desfaz mudança direta em 19 segundos; e uma varredura de chaves Pix vira alerta em menos
+  de 30 segundos.
+
+Cada prova, com hash e com o estado de cada controle, está em [Evidências para a auditoria](docs/auditoria/README.md).
 
 ## Onde está cada item
 
 **Parte 1: demonstração prática**
 
 - **Aplicação Java e Dockerfile:** [application](application)
-- **Pipeline:** [CI](.github/workflows/ci.yml) e [gate de segurança](security/gate/gate.py)
-- **Ataque simulado:** em cada PR, o [OWASP ZAP](security/scripts/dast.sh) ataca a API em execução, com PostgreSQL e token
-  reais, e o gate decide pelo relatório
-- **Falha crítica bloqueada:** [PR com o driver do PostgreSQL vulnerável](https://github.com/xsysyphus/paynorte-devsecops-platform/pull/1)
-  (CVE-2024-1597, injeção de SQL)
-- **Kubernetes:** [API](kubernetes/base/payments-api) e [ambiente local](kubernetes/overlays/dev)
+- **Pipeline:** [CI](.github/workflows/ci.yml), [gate](security/gate/gate.py) com as [regras](security/policies/gate.toml) e
+  [release assinado](.github/workflows/release.yml)
+- **Ataque simulado:** em cada PR, o [OWASP ZAP](security/scripts/dast.sh) ataca a API em execução, com PostgreSQL e token reais
+- **Kubernetes:** [API](kubernetes/base/payments-api), [RBAC, limites e rede fechada](kubernetes/base/guardrails) e
+  [ambiente local](kubernetes/overlays/dev)
 - **Diferenciais:** [Argo CD](argocd), [Kyverno](kyverno) e segredos fora do Git
-- **Observabilidade:** [Prometheus, Alertmanager e Grafana](observability), com um
-  [roteiro de resposta](docs/runbooks) para cada alerta
+- **Observabilidade:** [Prometheus, Alertmanager e Grafana](observability), com um [roteiro de resposta](docs/runbooks) para
+  cada alerta
 
 **Parte 2: apresentação**
 
-- [Plano de 90 dias](docs/executive/PLANO-90-DIAS.md) e [diagrama](docs/diagrams/arquitetura-proposta.png). Os slides vão por
-  e-mail.
-- **Proposta AWS em Terraform,** testada com AWS simulada e **nunca aplicada** ([explicação](docs/architecture/AWS.md)):
+![Ambiente AWS proposto](docs/diagrams/aws.png)
+
+- **Plano de 90 dias:** fases, riscos, dependências e correções Java sem parar as entregas, no
+  [plano](docs/executive/PLANO-90-DIAS.md). Os slides vão por e-mail.
+- **Proposta AWS em Terraform,** com `terraform test` e plan real dos quatro ambientes em todo PR
+  ([explicação](docs/architecture/AWS.md)):
   - **Identidade e acesso:** [perfis por função e BreakGlass](infrastructure/aws/environments/identity/main.tf),
     [regras dos perfis](infrastructure/aws/modules/identity-center) e [GitHub sem chave](infrastructure/aws/modules/github-oidc)
   - **API Pix:** [WAF, logs e alarme](infrastructure/aws/modules/waf) e o
     [limite por cliente na aplicação](application/src/main/java/br/com/paynorte/payments/service/PixLookupService.java)
-  - **Evidências para a auditoria:** [CloudTrail, Object Lock, detecção e alertas](infrastructure/aws/modules/security-baseline) e
+  - **Evidências para a auditoria:** [a amostra e o mapa dos controles](docs/auditoria/README.md),
+    [CloudTrail, Object Lock e detecção](infrastructure/aws/modules/security-baseline) e
     [imagens imutáveis com varredura](infrastructure/aws/modules/ecr)
-  - **Plano de 90 dias:** fases, riscos, dependências e correções Java sem parar as entregas, no [plano](docs/executive/PLANO-90-DIAS.md)
+- **Bitbucket:** o gate é um script e um arquivo de regras. O [`bitbucket-pipelines.yml`](bitbucket-pipelines.yml) é o modelo do
+  mesmo gate no Bitbucket Pipelines da PayNorte; aqui, ele roda no GitHub Actions.
 
 ## Como executar
 

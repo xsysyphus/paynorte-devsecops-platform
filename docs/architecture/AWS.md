@@ -1,20 +1,23 @@
 # Arquitetura AWS (proposta)
 
-**Nada foi implantado.** Os módulos em `infrastructure/aws` são validados com provider simulado, sem conta AWS. O
+Os módulos em `infrastructure/aws` passam por `terraform test` e por um plan real dos quatro ambientes em cada PR. O
 [README da infraestrutura](../../infrastructure/aws/README.md) mostra o módulo de cada parte. Custos e limites
 precisam ser confirmados na [calculadora da AWS](https://calculator.aws/) com a região e o volume reais.
 
 ## Contas
 
-Use AWS Organizations, com contas separadas para dev, hml, prd, segurança, logs e rede. Um problema em dev não alcança produção,
-e quem administra produção não consegue apagar as trilhas. SCPs impedem desligar CloudTrail, GuardDuty e Config, criar chave de
+Use AWS Organizations, com contas separadas para dev, hml, prd, segurança, logs e rede. O objetivo é que um problema em dev
+fique na conta de dev e que as trilhas fiquem numa conta que quem administra produção não controla. SCPs impedem desligar CloudTrail, GuardDuty e Config, criar chave de
 acesso para pessoas e contornar o Object Lock.
 
 ## Acesso das pessoas
 
 - **Identity Center com MFA**, conectado ao diretório da empresa. O acesso é dado a grupos, nunca a pessoas.
 - **Permission sets por função**, com sessão de 1 a 4 horas: leitura, operação, auditoria de segurança e BreakGlass.
-- **BreakGlass:** sessão de 1 hora, uso justificado, alarme imediato, revisão no dia seguinte e teste trimestral.
+- **BreakGlass:** sem atribuição no dia a dia. Na emergência, a atribuição é criada com aprovação registrada e removida no fim;
+  cada sessão dura 1 hora. Alarme imediato, revisão no dia seguinte e teste trimestral.
+- **Se o IdP cair:** um usuário de emergência fora do IdP, sem chave de acesso, com MFA físico guardado em cofre e alarme a cada
+  login. Ele entra no mesmo teste trimestral.
 - **Access Analyzer:** aponta acesso externo e permissões sem uso há 90 dias, que entram na revisão trimestral.
 - **Kubernetes:** acesso por EKS Access Entries, sem o ConfigMap `aws-auth` e sem administrador permanente.
 

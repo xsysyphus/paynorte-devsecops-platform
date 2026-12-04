@@ -1,0 +1,191 @@
+
+===== container-sem-root
+# execução de 04/12 18:09, commit 2a0a690, na máquina da AWS
+### 1. Dockerfile: 2 etapas, e só a última vai para produção
+FROM docker.io/library/maven:3.9-eclipse-temurin-25@sha256:93b8a14ea2f4... AS build
+FROM gcr.io/distroless/java25-debian13:nonroot@sha256:4618e7a1a1f5...
+USER 65532:65532
+
+### 2. Processos da API vistos pelo kernel do Linux
+processo 40064: usuário=65532 capabilities=0000000000000000 no_new_privs=1 seccomp=2
+processo 88726: usuário=65532 capabilities=0000000000000000 no_new_privs=1 seccomp=2
+
+### 3. Tentativa de abrir um shell dentro do container
+recusado: exec: "sh": executable file not found
+
+### 4. Memória da JVM dentro do limite do container
+limite do container: 512Mi | heap máximo da JVM: 297 MiB (o resto fica para a memória fora do heap)
+
+### Comprovado: 2 processos sem root, container sem shell e JVM limitada pela memória do container
+# código de saída 0, em 0 s
+
+===== kubernetes
+# execução de 04/12 18:09, commit 2a0a690, na máquina da AWS
+### 1. Aplicação no cluster
+NAME                           READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/payments-api   2/2     2            2           57m
+
+NAME                        READY   AGE
+statefulset.apps/postgres   1/1     57m
+
+NAME                               READY   STATUS    RESTARTS      AGE
+pod/payments-api-85d4cfd8d-6swkf   1/1     Running   1 (56m ago)   57m
+pod/payments-api-85d4cfd8d-vcmnt   1/1     Running   0             8m51s
+pod/postgres-0                     1/1     Running   0             57m
+
+### 2. Proteções, limites e probes da versão em execução
+{
+  "usuario": 65532,
+  "sem_root": true,
+  "disco_somente_leitura": true,
+  "capabilities_removidas": [
+    "ALL"
+  ],
+  "reserva": {
+    "cpu": "250m",
+    "memory": "512Mi"
+  },
+  "limite": {
+    "cpu": "1",
+    "memory": "512Mi"
+  },
+  "probes": {
+    "inicio": "/actuator/health/liveness",
+    "vida": "/actuator/health/liveness",
+    "pronta": "/actuator/health/readiness"
+  }
+}
+
+### 3. Chamadas reais à API
+sem token: 401
+com token, chave Pix existente: 200
+
+### 4. Pod como root: recusado pelo próprio Kubernetes
+Error from server (Forbidden): error when creating "STDIN": pods "inseguro" is forbidden: violates 
+PodSecurity "restricted:v1.36": allowPrivilegeEscalation != false (container "inseguro" must set 
+securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container "inseguro" must set 
+securityContext.capabilities.drop=["ALL"]), runAsNonRoot != true (pod or container "inseguro" must set 
+securityContext.runAsNonRoot=true), runAsUser=0 (container "inseguro" must not set runAsUser=0), 
+seccompProfile (pod or container "inseguro" must set securityContext.seccompProfile.type to "RuntimeDefault" 
+or "Localhost")
+
+### 5. Deployment inseguro: recusado pelo Kyverno, com todos os motivos
+Error from server: error when creating "STDIN": admission webhook "vpol.validate.kyverno.svc-fail" denied the 
+request: Policy restrict-images failed: Imagem não aprovada. Use uma imagem da PayNorte fixada por digest 
+(@sha256).
+- Policy disallow-privileged failed: Container privilegiado não é permitido.
+- Policy require-hardening failed: Defina allowPrivilegeEscalation como false.
+- Policy require-non-root failed: Defina runAsNonRoot como true.
+- Policy require-resources failed: Defina requests e limits de CPU e memória em todos os containers.
+
+### Comprovado: API respondendo só com token e configurações inseguras recusadas
+Para testar o tráfego permitido e negado pelas NetworkPolicies: scripts/lab/network.sh
+# código de saída 0, em 1 s
+
+===== network
+# execução de 04/12 18:09, commit 2a0a690, na máquina da AWS
+### Preparando os pods de teste
+### Controles: a rede funciona e os destinos estão no ar
+ok     controle: API pronta, com acesso ao banco (2)
+ok     controle: pod sem rótulo sai do cluster (conecta)
+ok     controle: pod de outro namespace sai do cluster (conecta)
+ok     controle: pod trancado chega ao DNS, a única saída liberada (conecta)
+### Permitido
+ok     cliente autorizado chega à API (conecta)
+ok     cliente autorizado chega à API pelo nome do Service (conecta)
+### Negado
+ok     pod sem rótulo não chega à API (bloqueado)
+ok     pod de outro namespace não chega à API (bloqueado)
+ok     cliente autorizado não chega ao Actuator (bloqueado)
+ok     Prometheus falso, em outro namespace, não chega ao Actuator (bloqueado)
+ok     cliente autorizado não chega ao banco (bloqueado)
+ok     pod de outro namespace não chega ao banco (bloqueado)
+ok     sem regra de saída, nem o cliente autorizado chega à API (bloqueado)
+ok     sem regra de saída, o pod não sai do cluster (bloqueado)
+### 14 de 14 verificações passaram
+# código de saída 0, em 43 s
+
+===== argocd
+# execução de 04/12 18:10, commit 2a0a690, na máquina da AWS
+### 1. Tudo segue o Git
+APLICAÇÃO          SINCRONIZAÇÃO   SAÚDE     COMMIT
+admission-native   Synced          Healthy   4bd8901cf9aaa23281c4d15d39aafd75505a40ed
+kyverno-policies   Synced          Healthy   4bd8901cf9aaa23281c4d15d39aafd75505a40ed
+observability      Synced          Healthy   4bd8901cf9aaa23281c4d15d39aafd75505a40ed
+payments-api-dev   Synced          Healthy   4bd8901cf9aaa23281c4d15d39aafd75505a40ed
+
+### 2. Mudança direta no cluster, com acesso de administrador: 2 réplicas para 1
+deployment.apps/payments-api scaled
+
+### 3. O Argo CD compara com o Git e desfaz a mudança
+voltou a 2 réplicas prontas em 19 segundos
+
+### Comprovado: a mudança direta foi desfeita, e o ambiente voltou ao que está no Git
+# código de saída 0, em 19 s
+
+===== alertas
+# execução de 04/12 18:10, commit 2a0a690, na máquina da AWS
+### 1. Observabilidade no cluster
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE
+alertmanager         1/1     1            1           56m
+grafana              1/1     1            1           56m
+kube-state-metrics   1/1     1            1           56m
+prometheus           1/1     1            1           56m
+
+### 2. O Prometheus lê as duas réplicas da API
+payments-api-85d4cfd8d-6swkf: no ar
+payments-api-85d4cfd8d-vcmnt: no ar
+payments-api-85d4cfd8d-fgflf: no ar
+
+### 3. Varredura: 10 chaves inexistentes com o mesmo cliente
+respostas: 404 404 404 404 404 429 429 429 429 429 
+
+### 4. Alerta no Alertmanager
+chegou 20 s depois da varredura
+{
+  "alerta": "VarreduraPixBloqueada",
+  "severidade": "critical",
+  "time": "security",
+  "namespace": "paynorte-dev",
+  "destino": [
+    "seguranca"
+  ],
+  "resumo": "Varredura de chaves Pix barrada pela API",
+  "descricao": "A API recusou cerca de 5 consultas de chave Pix nos últimos 5 minutos porque o cliente esgotou o balde antivarredura.",
+  "roteiro": "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md",
+  "desde": "2026-12-04T21:10:39.805Z"
+}
+
+### Comprovado: a varredura foi barrada pela API e virou alerta crítico para o time de segurança
+# código de saída 0, em 22 s
+
+===== alertas (segunda execução)
+# execução de 04/12 18:18, commit 2a0a690, na máquina da AWS
+### 1. Observabilidade no cluster
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE
+alertmanager         1/1     1            1           64m
+grafana              1/1     1            1           64m
+kube-state-metrics   1/1     1            1           64m
+prometheus           1/1     1            1           64m
+### 2. O Prometheus lê as duas réplicas da API
+payments-api-85d4cfd8d-6swkf: no ar
+payments-api-85d4cfd8d-fgflf: no ar
+### 3. Varredura: 10 chaves inexistentes com o mesmo cliente
+respostas: 404 404 404 404 404 429 429 429 429 429 
+### 4. Alerta no Alertmanager
+chegou 25 s depois da varredura
+{
+  "alerta": "VarreduraPixBloqueada",
+  "severidade": "critical",
+  "time": "security",
+  "namespace": "paynorte-dev",
+  "destino": [
+    "seguranca"
+  ],
+  "resumo": "Varredura de chaves Pix barrada pela API",
+  "descricao": "A API recusou cerca de 5 consultas de chave Pix nos últimos 5 minutos porque o cliente esgotou o balde antivarredura.",
+  "roteiro": "https://github.com/xsysyphus/paynorte-devsecops-platform/blob/main/docs/runbooks/enumeracao-pix.md",
+  "desde": "2026-12-04T21:18:39.805Z"
+}
+### Comprovado: a varredura foi barrada pela API e virou alerta crítico para o time de segurança
+# código de saída 0, em 27 s
