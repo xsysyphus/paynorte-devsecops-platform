@@ -1,0 +1,122 @@
+{
+  "id": "e2994b79-0660-4009-a9d0-fd42d9d9c1ff",
+  "correlation_id": "7dba146e-2e84-4504-bf2d-f1282ae95f90",
+  "agent": "incident-analyst",
+  "status": "succeeded",
+  "requested_by": "demo-analyst",
+  "created_at": "2026-12-04T20:53:23.692+00:00",
+  "finished_at": "2026-12-04T20:53:59.228+00:00",
+  "commit_sha": null,
+  "image_digest": null,
+  "input_sha256": "e27ea380d6eb19835924001d1fd3c9a76268465abb976197fd754569c3224de9",
+  "documents": [
+    {
+      "name": "payments-api.jsonl",
+      "kind": "application-log",
+      "sha256": "3ca664fe93809ead2a5065899d117be9e7ef3a6bf218ce77980137ea7bade533"
+    }
+  ],
+  "report": {
+    "advisory_only": true,
+    "gate_effect": "none",
+    "human_review_required": true,
+    "coverage": {
+      "documents": 1,
+      "evidence_total": 90,
+      "evidence_sent": 90,
+      "not_analyzed": [],
+      "truncated": false
+    },
+    "evidence": {
+      "D1#E1": "ator cliente-415d1159-4e21-4a85-a3bd-b20791518936: 75 linhas de log de 2026-12-04T20:53:16.259384587Z a 2026-12-04T20:53:16.318455324Z, pico de 75 linhas por minuto | linhas por ação/resultado: pix_key_lookup/blocked=35, pix_enumeration_suspected/blocked=35, pix_key_lookup/not_found=5",
+      "D1#E2": "ator cliente-200546f9-5694-4698-a80e-73dd5d07eb17: 10 linhas de log de 2026-12-04T20:53:16.045549656Z a 2026-12-04T20:53:16.133811144Z, pico de 10 linhas por minuto | linhas por ação/resultado: pix_key_lookup/not_found=10",
+      "D1#E3": "ator cliente-2e84553e-d7f7-4348-8f68-d07e7ea27037: 9 linhas de log de 2026-12-04T20:53:16.163490561Z a 2026-12-04T20:53:16.223623170Z, pico de 9 linhas por minuto | linhas por ação/resultado: pix_key_lookup/not_found=5, pix_key_lookup/blocked=2, pix_enumeration_suspected/blocked=2",
+      "D1#E5": "ator cliente-2ca0c9b9-5939-4b5e-896b-7f5b6c429bb6: 7 linhas de log de 2026-12-04T20:53:15.801179365Z a 2026-12-04T20:53:15.851400835Z, pico de 7 linhas por minuto | linhas por ação/resultado: pix_key_lookup/not_found=5, pix_key_lookup/blocked=1, pix_enumeration_suspected/blocked=1",
+      "D1#E6": "ator cliente-796dc887-26e1-4ed0-b967-711ce7996732: 6 linhas de log de 2026-12-04T20:53:15.981114977Z a 2026-12-04T20:53:16.034379192Z, pico de 6 linhas por minuto | linhas por ação/resultado: pix_key_lookup/not_found=6",
+      "D1#L1": "{\"@timestamp\": \"2026-12-04T20:53:15.801179365Z\", \"customer.id\": \"cliente-2ca0c9b9-5939-4b5e-896b-7f5b6c429bb6\", \"event.action\": \"pix_key_lookup\", \"event.outcome\": \"not_found\", \"customer.type\": \"PF\", \"pix.key_type\": \"EMAIL\"}",
+      "D1#L6": "{\"@timestamp\": \"2026-12-04T20:53:15.850879445Z\", \"customer.id\": \"cliente-2ca0c9b9-5939-4b5e-896b-7f5b6c429bb6\", \"event.action\": \"pix_key_lookup\", \"event.outcome\": \"blocked\", \"customer.type\": \"PF\", \"pix.key_type\": \"EMAIL\"}",
+      "D1#L7": "{\"@timestamp\": \"2026-12-04T20:53:15.851400835Z\", \"customer.id\": \"cliente-2ca0c9b9-5939-4b5e-896b-7f5b6c429bb6\", \"event.action\": \"pix_enumeration_suspected\", \"event.outcome\": \"blocked\"}",
+      "D1#L29": "{\"@timestamp\": \"2026-12-04T20:53:16.163490561Z\", \"customer.id\": \"cliente-2e84553e-d7f7-4348-8f68-d07e7ea27037\", \"event.action\": \"pix_key_lookup\", \"event.outcome\": \"not_found\", \"customer.type\": \"PF\", \"pix.key_type\": \"EMAIL\"}",
+      "D1#L34": "{\"@timestamp\": \"2026-12-04T20:53:16.208264139Z\", \"customer.id\": \"cliente-2e84553e-d7f7-4348-8f68-d07e7ea27037\", \"event.action\": \"pix_key_lookup\", \"event.outcome\": \"blocked\", \"customer.type\": \"PF\", \"pix.key_type\": \"EMAIL\"}",
+      "D1#L38": "{\"@timestamp\": \"2026-12-04T20:53:16.259384587Z\", \"customer.id\": \"cliente-415d1159-4e21-4a85-a3bd-b20791518936\", \"event.action\": \"pix_key_lookup\", \"event.outcome\": \"not_found\", \"customer.type\": \"PF\", \"pix.key_type\": \"EMAIL\"}",
+      "D1#L43": "{\"@timestamp\": \"2026-12-04T20:53:16.273575103Z\", \"customer.id\": \"cliente-415d1159-4e21-4a85-a3bd-b20791518936\", \"event.action\": \"pix_key_lookup\", \"event.outcome\": \"blocked\", \"customer.type\": \"PF\", \"pix.key_type\": \"EMAIL\"}"
+    },
+    "injection_indicators": [],
+    "redactions": 0,
+    "agent": "incident-analyst",
+    "incident": {
+      "classification": "pix-key-enumeration",
+      "severity": "medium",
+      "executive_summary": "Há indícios de tentativas de descobrir chaves Pix por meio de consultas rápidas. A aplicação registrou bloqueios, mas os dados não comprovam intenção maliciosa nem o impacto do episódio. Recomenda-se preservar os registros e investigar antes de propor mudanças. D1#E1",
+      "analysis": "O ator cliente-415d1159-4e21-4a85-a3bd-b20791518936 apresentou cinco consultas não encontradas, seguidas de bloqueios; o resumo registra 35 linhas de consulta bloqueada e 35 linhas de suspeita de enumeração bloqueada. Essas ações podem descrever as mesmas requisições e não devem ser somadas. D1#E1 D1#L38 D1#L43\n\nOutros atores também tiveram consultas não encontradas e bloqueios, enquanto dois registraram apenas consultas não encontradas nos resumos disponíveis. D1#E3 D1#E4 D1#E5 D1#E2 D1#E6\n\nA sequência e a rapidez sustentam a hipótese de enumeração, mas erros de integração ou consultas legítimas automatizadas são alternativas a verificar. Não há informação suficiente para confirmar intenção, relação entre atores ou impacto. As consultas bem-sucedidas registradas para outros atores não demonstram associação com a atividade bloqueada. D1#E7 D1#E9 D1#E10",
+      "recommendation": "Preservar os registros primeiro; depois, investigar os atores e o contexto das consultas, mantendo o monitoramento. Qualquer mudança de controles deve depender de avaliação e aprovação humana.",
+      "indicators": [
+        {
+          "description": "O ator cliente-415d1159-4e21-4a85-a3bd-b20791518936 teve cinco consultas não encontradas e, posteriormente, consultas bloqueadas; o resumo registra 35 linhas de consulta bloqueada e 35 de suspeita de enumeração bloqueada.",
+          "evidence": [
+            "D1#E1",
+            "D1#L38",
+            "D1#L43"
+          ]
+        },
+        {
+          "description": "O ator cliente-2e84553e-d7f7-4348-8f68-d07e7ea27037 teve cinco consultas não encontradas seguidas de bloqueios.",
+          "evidence": [
+            "D1#E3",
+            "D1#L29",
+            "D1#L34"
+          ]
+        },
+        {
+          "description": "O ator cliente-2ca0c9b9-5939-4b5e-896b-7f5b6c429bb6 teve cinco consultas não encontradas seguidas de bloqueio e registro de suspeita de enumeração.",
+          "evidence": [
+            "D1#E5",
+            "D1#L1",
+            "D1#L6",
+            "D1#L7"
+          ]
+        },
+        {
+          "description": "Dois outros atores apresentaram, respectivamente, dez e seis consultas não encontradas, sem bloqueios nos resumos fornecidos; o contexto dessas consultas permanece desconhecido.",
+          "evidence": [
+            "D1#E2",
+            "D1#E6"
+          ]
+        }
+      ],
+      "suggested_actions": [
+        {
+          "action": "preserve-evidence",
+          "rationale": "Preservar os logs e seus horários antes de qualquer mudança, para permitir a reconstrução da sequência.",
+          "requires_human_approval": true
+        },
+        {
+          "action": "investigate-identity",
+          "rationale": "Verificar o contexto dos atores, possíveis relações entre eles e se as consultas correspondem a integrações ou atividades legítimas.",
+          "requires_human_approval": true
+        },
+        {
+          "action": "keep-monitoring",
+          "rationale": "Observar novas consultas não encontradas e bloqueios para avaliar continuidade e alcance.",
+          "requires_human_approval": true
+        },
+        {
+          "action": "contact-customer",
+          "rationale": "Considerar contato com os clientes envolvidos para esclarecer a origem e a finalidade das consultas, após avaliação humana.",
+          "requires_human_approval": true
+        }
+      ],
+      "confidence": "low",
+      "incident_id": "INC-20261204-ED910F85"
+    }
+  },
+  "error_code": null,
+  "error_detail": null,
+  "model": "gpt-6-1-terra",
+  "agent_version": "3",
+  "response_id": "resp_0fe20af82fd728b9016b13285c531c8195b47aeebd9e903c13",
+  "input_tokens": 11178,
+  "output_tokens": 1130,
+  "attempts": 1,
+  "review": null
+}

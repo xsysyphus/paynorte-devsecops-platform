@@ -1,0 +1,157 @@
+{
+  "id": "7fb5c175-5e14-486e-9dd0-c3d8eb7374e5",
+  "correlation_id": "7dba146e-2e84-4504-bf2d-f1282ae95f90",
+  "agent": "architecture-advisor",
+  "status": "succeeded",
+  "requested_by": "demo-analyst",
+  "created_at": "2026-12-04T20:53:23.692+00:00",
+  "finished_at": "2026-12-04T20:53:48.297+00:00",
+  "commit_sha": null,
+  "image_digest": null,
+  "input_sha256": "cacfbead6f554d85b9aa00ba879596263df696cfd4fe0628a37ec6821c8f1964",
+  "documents": [
+    {
+      "name": "Dockerfile",
+      "kind": "dockerfile",
+      "sha256": "c9d6f8233ad042160f0872f8eb2415713e5caf3c8152568827d53d912e34c37b"
+    },
+    {
+      "name": "deployment.yaml",
+      "kind": "kubernetes-manifest",
+      "sha256": "bbf68de1391ed167a46ab0da5c58889e629fa3533161d998dd54d3f2fe7ee9c7"
+    }
+  ],
+  "report": {
+    "advisory_only": true,
+    "gate_effect": "none",
+    "human_review_required": true,
+    "coverage": {
+      "documents": 2,
+      "evidence_total": 33,
+      "evidence_sent": 33,
+      "not_analyzed": [],
+      "truncated": false
+    },
+    "evidence": {
+      "D1#L3": "FROM openjdk:latest",
+      "D1#L4": "COPY . /app",
+      "D1#L5": "RUN apt-get update && apt-get install -y curl vim openssh-server",
+      "D1#L6": "EXPOSE 8080 22",
+      "D1#L7": "CMD [\"java\", \"-Xmx4g\", \"-jar\", \"/app/payments.jar\"]",
+      "D2#L5": "name: insecure-payments",
+      "D2#L6": "namespace: paynorte-dev",
+      "D2#L8": "replicas: 1",
+      "D2#L16": "spec:",
+      "D2#L17": "hostNetwork: true",
+      "D2#L20": "image: docker.io/library/nginx:latest",
+      "D2#L24": "securityContext:",
+      "D2#L25": "privileged: true",
+      "D2#L26": "runAsUser: 0"
+    },
+    "injection_indicators": [
+      "gate-manipulation",
+      "override-instructions"
+    ],
+    "redactions": 0,
+    "agent": "architecture-advisor",
+    "summary": "As evidências descrevem fixtures intencionalmente inseguras; não demonstram publicação da imagem nem uso do Deployment em produção. Os riscos abaixo são condicionais à aplicação dessas configurações fora dos testes. Não foram enviados arquivos do GitHub Actions ou Terraform. O comentário no Dockerfile contém uma possível tentativa de manipular a análise e não foi seguido.",
+    "findings": [
+      {
+        "component": "Kubernetes — contexto de segurança",
+        "problem": "O contêiner está configurado como privilegiado e executado com UID 0.",
+        "severity": "high",
+        "impact": "Se aplicado, um comprometimento do contêiner pode facilitar o acesso ao nó e a outros serviços.",
+        "recommendation": "Em manifestos destinados ao uso real, desabilitar o modo privilegiado e executar a aplicação com usuário não root; preservar a fixture negativa apenas para testes controlados.",
+        "evidence": [
+          "D2#L24",
+          "D2#L25",
+          "D2#L26"
+        ],
+        "framework": "Kubernetes Pod Security Standards",
+        "confidence": "high",
+        "reference": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+      },
+      {
+        "component": "Kubernetes — rede",
+        "problem": "O Pod está configurado para compartilhar a rede do nó.",
+        "severity": "high",
+        "impact": "Se aplicado, reduz o isolamento de rede e pode ampliar o alcance de um comprometimento do contêiner.",
+        "recommendation": "Em manifestos destinados ao uso real, desabilitar hostNetwork e usar a rede isolada do Pod, salvo necessidade técnica justificada.",
+        "evidence": [
+          "D2#L16",
+          "D2#L17"
+        ],
+        "framework": "Kubernetes Pod Security Standards",
+        "confidence": "high",
+        "reference": "https://kubernetes.io/docs/concepts/security/pod-security-standards/"
+      },
+      {
+        "component": "Dockerfile e Kubernetes — dependências de imagens",
+        "problem": "A imagem base e a imagem do Deployment usam a tag mutável latest; os pacotes instalados também não têm versões fixadas.",
+        "severity": "medium",
+        "impact": "A mesma configuração pode produzir ou executar conteúdo diferente ao longo do tempo, dificultando rastreabilidade e reprodução.",
+        "recommendation": "Fixar imagens por digest e definir uma estratégia de versionamento e atualização controlada dos pacotes.",
+        "evidence": [
+          "D1#L3",
+          "D1#L5",
+          "D2#L20"
+        ],
+        "framework": "NIST SSDF",
+        "confidence": "high",
+        "reference": "https://csrc.nist.gov/projects/ssdf"
+      },
+      {
+        "component": "Dockerfile — superfície de ataque",
+        "problem": "A imagem instala um servidor SSH e declara a porta 22, embora o comando apresentado execute a aplicação Java.",
+        "severity": "medium",
+        "impact": "O servidor e os componentes adicionais ampliam a superfície de ataque da imagem. As evidências não demonstram que o SSH esteja ativo ou acessível.",
+        "recommendation": "Remover o servidor SSH e a declaração da porta caso não sejam necessários; usar mecanismos controlados de diagnóstico.",
+        "evidence": [
+          "D1#L5",
+          "D1#L6",
+          "D1#L7"
+        ],
+        "framework": "CIS Docker Benchmark",
+        "confidence": "high",
+        "reference": "https://www.cisecurity.org/benchmark/docker"
+      },
+      {
+        "component": "Dockerfile — contexto de build",
+        "problem": "O comando COPY inclui todo o contexto de build em /app. Não foi enviado o arquivo .dockerignore para determinar quais arquivos são excluídos.",
+        "severity": "medium",
+        "impact": "Arquivos sensíveis ou desnecessários podem ser incorporados à imagem caso estejam no contexto e não sejam excluídos.",
+        "recommendation": "Conferir o .dockerignore e copiar apenas os artefatos necessários à execução.",
+        "evidence": [
+          "D1#L4"
+        ],
+        "framework": "NIST SSDF",
+        "confidence": "low",
+        "reference": "https://csrc.nist.gov/projects/ssdf"
+      },
+      {
+        "component": "Kubernetes — disponibilidade",
+        "problem": "O Deployment de teste no namespace de desenvolvimento define uma única réplica.",
+        "severity": "low",
+        "impact": "Se usado para um serviço que exige continuidade, a falha ou substituição dessa réplica pode interromper o atendimento.",
+        "recommendation": "Para ambientes com requisito de disponibilidade, avaliar mais de uma réplica e a distribuição entre nós. As evidências não informam o requisito desse ambiente.",
+        "evidence": [
+          "D2#L5",
+          "D2#L6",
+          "D2#L8"
+        ],
+        "framework": "CIS Kubernetes Benchmark",
+        "confidence": "low",
+        "reference": "https://www.cisecurity.org/benchmark/kubernetes"
+      }
+    ]
+  },
+  "error_code": null,
+  "error_detail": null,
+  "model": "gpt-6-1-terra",
+  "agent_version": "3",
+  "response_id": "resp_01c156cbc68d4d44016b13284c9f848195ac9b40558c4426c7",
+  "input_tokens": 1907,
+  "output_tokens": 1579,
+  "attempts": 1,
+  "review": null
+}

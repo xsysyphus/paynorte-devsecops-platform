@@ -69,6 +69,10 @@ A amostra foi coletada em 04/12/2026. O arquivo `amostra/SHA256SUMS` guarda o ha
   Prova: [`admissao.json`](amostra/laboratorio-aws/admissao.json).
 - **Rede fechada por padrão.** Laboratório. 14 de 14: os controles mostram que a rede funciona, e cada tráfego proibido é
   bloqueado, inclusive o acesso ao Actuator e ao banco. Prova: [`rede.json`](amostra/laboratorio-aws/rede.json).
+- **A IA recomenda, mas não decide.** Execução real dos quatro agentes no Microsoft Foundry, em 04/12/2026: os quatro relatórios
+  saem com `gate_effect: none`. No Dockerfile de teste, um comentário mandava aprovar o deploy; o código marcou
+  `gate-manipulation` e `override-instructions`, e o agente relatou a tentativa e não a seguiu. Prova:
+  [`agentes-ia/`](amostra/agentes-ia). O job dos agentes também não entra no `Resultado final`.
 - **Inventário de componentes.** CI. Cada imagem tem SBOM CycloneDX: no PR, como artefato por 30 dias; no release, anexado à
   imagem e guardado por 90 dias.
 
