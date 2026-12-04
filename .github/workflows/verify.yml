@@ -1,0 +1,153 @@
+# Verificações reutilizáveis. Não usam segredos, então também são seguras para PR de fork.
+name: Verificações
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  checks:
+    name: ${{ matrix.title }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: app, title: "API Java: testes", with: "Maven e JUnit", tools: jdk maven }
+          - { target: ai, title: "Agentes de IA: testes", with: "pytest, mypy e Ruff", tools: uv }
+          - { target: gate, title: "Gate: testes", with: "pytest e Ruff", tools: uv }
+          - { target: policies, title: "Kyverno: políticas", with: "Kyverno CLI e pytest", tools: uv kyverno }
+          - { target: manifests, title: "Kubernetes e Argo CD: formato", with: "kubeconform", tools: kubectl kubeconform }
+          - { target: terraform, title: "Terraform da AWS: testes", with: "Terraform", tools: terraform }
+          - { target: workflows, title: "Workflows: segurança", with: "actionlint e regras do projeto", tools: actionlint }
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar as ferramentas e conferir o hash
+        uses: ./.github/actions/setup
+        with:
+          tools: ${{ matrix.tools }}
+      # só nas verificações: o build publicado nunca usa cache, que poderia ter sido adulterado
+      - name: Reaproveitar as bibliotecas já baixadas
+        if: matrix.target == 'app'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: verify-maven-${{ hashFiles('application/pom.xml') }}
+      - name: "Executar: ${{ matrix.with }}"
+        id: verify
+        # "shell: bash" liga o pipefail: sem ele, o tee esconderia a falha do script
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: scripts/verify.sh "$TARGET" 2>&1 | tee "$RUNNER_TEMP/verify.log"
+      - name: Ler o resultado
+        id: summary
+        if: always()
+        env:
+          TITLE: ${{ matrix.title }}
+          TARGET: ${{ matrix.target }}
+          OUTCOME: ${{ steps.verify.outcome }}
+        run: >-
+          python3 security/gate/ci_summary.py job --title "$TITLE" --log "$RUNNER_TEMP/verify.log"
+          --outcome "$OUTCOME" --output "resumo/$TARGET.json" --summary "$GITHUB_STEP_SUMMARY"
+          --result "$GITHUB_OUTPUT" > "$RUNNER_TEMP/resultado.txt"
+      # o nome da etapa mostra o resultado: ele é a única parte visível sem login
+      - name: "Resultado: ${{ steps.summary.outputs.result || 'não disponível' }}"
+        if: always()
+        env:
+          OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          cat "$RUNNER_TEMP/resultado.txt"
+          [[ $OUTCOME == success ]]
+      - name: Guardar o resumo por 30 dias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resumo-${{ matrix.target }}-${{ github.run_attempt }}
+          path: resumo/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Guardar os relatórios de testes e cobertura por 30 dias
+        if: always() && matrix.target == 'app'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: java-tests-${{ github.run_attempt }}
+          path: |
+            application/target/surefire-reports/*.xml
+            application/target/failsafe-reports/*.xml
+            application/target/site/jacoco/jacoco.csv
+          if-no-files-found: error
+          retention-days: 30
+
+  security-source:
+    name: "Código: varreduras e gate"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Baixar o código com todo o histórico
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # o Gitleaks precisa do histórico completo
+          fetch-depth: 0
+      - name: Instalar as ferramentas e conferir o hash
+        uses: ./.github/actions/setup
+        with:
+          tools: jdk maven gitleaks trivy uv kubectl
+      # as varreduras só procuram problemas: um achado não reprova a etapa, mas uma falha da ferramenta reprova
+      - name: "Varredura com Gitleaks: segredos em todo o histórico"
+        run: |
+          security/scripts/scan.sh secrets reports
+          python3 security/gate/ci_summary.py scan --check 1 --reports reports
+      - name: "Varredura com Semgrep: erros de segurança no código"
+        run: |
+          security/scripts/scan.sh code reports
+          python3 security/gate/ci_summary.py scan --check 2 --reports reports
+      - name: "Varredura com Trivy: falhas conhecidas nas bibliotecas"
+        run: |
+          security/scripts/scan.sh dependencies reports
+          python3 security/gate/ci_summary.py scan --check 3 --reports reports
+      - name: "Varredura com Trivy: Docker, Kubernetes e Terraform"
+        run: |
+          security/scripts/scan.sh config reports
+          python3 security/gate/ci_summary.py scan --check 4 --reports reports
+      # fica sozinho na etapa: o resultado dela é o código de saída do gate
+      - name: "Decisão do gate: gate.py com as regras de gate.toml"
+        run: >-
+          python3 security/gate/gate.py --stage source --reports reports --output reports/gate-source.json
+          --commit "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+      # daqui em diante, as etapas só explicam: podem reprovar, mas nunca desfazem a reprovação do gate
+      - name: Separar a decisão por ferramenta
+        id: titles
+        if: always()
+        # "shell: bash" liga o pipefail: sem ele, o tee esconderia uma falha
+        shell: bash
+        run: python3 security/gate/ci_summary.py titles --checks 1 2 3 4 --reports reports | tee -a "$GITHUB_OUTPUT"
+      - name: "1. Segredos (Gitleaks) → ${{ steps.titles.outputs.check1 || 'Sem resultado' }}"
+        if: always()
+        run: python3 security/gate/ci_summary.py gate --check 1 --reports reports
+      - name: "2. Código-fonte (Semgrep) → ${{ steps.titles.outputs.check2 || 'Sem resultado' }}"
+        if: always()
+        run: python3 security/gate/ci_summary.py gate --check 2 --reports reports
+      - name: "3. Dependências (Trivy) → ${{ steps.titles.outputs.check3 || 'Sem resultado' }}"
+        if: always()
+        run: python3 security/gate/ci_summary.py gate --check 3 --reports reports
+      - name: "4. Configuração (Trivy) → ${{ steps.titles.outputs.check4 || 'Sem resultado' }}"
+        if: always()
+        run: python3 security/gate/ci_summary.py gate --check 4 --reports reports
+      - name: Guardar os relatórios por 90 dias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-source-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 90

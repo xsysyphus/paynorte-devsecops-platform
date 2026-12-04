@@ -1,0 +1,25 @@
+# Desenvolvedores só observam. Não há acesso a secrets, exec, port-forward nem escrita: toda mudança passa pelo Git.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: workload-observer
+rules:
+  - apiGroups: [""]
+    resources: [pods, pods/log, services, events]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [deployments, replicasets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: workload-observer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: workload-observer
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: paynorte:developers

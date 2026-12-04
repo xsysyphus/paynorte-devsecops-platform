@@ -1,0 +1,6 @@
+# só entra no contexto o que o build usa
+*
+!pyproject.toml
+!uv.lock
+!paynorte_ai
+**/__pycache__

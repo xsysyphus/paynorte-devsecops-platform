@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: admission-native
+  namespace: argocd
+spec:
+  project: paynorte-platform
+  source:
+    repoURL: https://github.com/xsysyphus/paynorte-devsecops-platform.git
+    targetRevision: main
+    path: kyverno/native
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  revisionHistoryLimit: 10
+  syncPolicy:
+    automated:
+      # recria uma regra apagada ou alterada à mão
+      selfHeal: true
+      # tirar uma regra do Git não a apaga do cluster: remover uma proteção exige uma ação separada
+      prune: false
+      allowEmpty: false
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }
+    syncOptions:
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno-policies
+  namespace: argocd
+spec:
+  project: paynorte-platform
+  source:
+    repoURL: https://github.com/xsysyphus/paynorte-devsecops-platform.git
+    targetRevision: main
+    path: kyverno/policies
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  revisionHistoryLimit: 10
+  syncPolicy:
+    automated:
+      # recria uma regra apagada ou alterada à mão
+      selfHeal: true
+      # tirar uma regra do Git não a apaga do cluster: remover uma proteção exige uma ação separada
+      prune: false
+      allowEmpty: false
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }
+    syncOptions:
+      - ServerSideApply=true
+      - ApplyOutOfSyncOnly=true

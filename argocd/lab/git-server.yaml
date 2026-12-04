@@ -1,0 +1,96 @@
+# Só no laboratório: Git somente leitura dentro do cluster, com a mesma imagem do Argo CD, que já traz o git.
+# O git daemon não aceita push. Só quem administra o cluster envia commits, por scripts/lab/argocd.sh.
+apiVersion: v1
+kind: Service
+metadata:
+  name: lab-git
+spec:
+  selector:
+    app.kubernetes.io/name: lab-git
+  ports:
+    - { name: git, port: 9418 }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: lab-git
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 256Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lab-git
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lab-git
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lab-git
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: git
+          image: quay.io/argoproj/argocd
+          command: [sh, -ec]
+          args:
+            - |
+              test -d /srv/git/paynorte.git || git init --quiet --bare --initial-branch=main /srv/git/paynorte.git
+              exec git daemon --reuseaddr --export-all --base-path=/srv/git --disable=receive-pack /srv/git
+          env:
+            - { name: HOME, value: /tmp }
+          ports:
+            - { name: git, containerPort: 9418 }
+          readinessProbe:
+            tcpSocket: { port: git }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 250m, memory: 128Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - { name: data, mountPath: /srv/git }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: lab-git
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+---
+# só o componente do Argo CD que lê repositórios chega ao Git, e o Git não acessa nada
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lab-git
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lab-git
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argocd-repo-server
+      ports:
+        - { protocol: TCP, port: 9418 }

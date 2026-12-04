@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: payments-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+      # o Hikari recebe estes tempos em milissegundos
+      connection-timeout: 2000
+      validation-timeout: 1000
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
+
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: none
+  max-http-request-header-size: 16KB
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    whitelabel:
+      enabled: false
+  tomcat:
+    connection-timeout: 5s
+    max-swallow-size: 64KB
+
+# O Actuator fica em porta própria, fora do Service público. Só saúde e métricas existem.
+management:
+  server:
+    port: 8081
+  endpoints:
+    access:
+      default: none
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      access: read-only
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db
+    prometheus:
+      access: read-only
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        "[http.server.requests]": true
+      slo:
+        "[http.server.requests]": 100ms,300ms,500ms,1s
+
+logging:
+  structured:
+    format:
+      console: ecs
+
+paynorte:
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER}
+      audience: ${JWT_AUDIENCE:paynorte-payments-api}
+      # exatamente um dos dois: JWKS em produção ou chave pública em arquivo no laboratório
+      jwk-set-uri: ${JWT_JWK_SET_URI:}
+      public-key-location: ${JWT_PUBLIC_KEY_LOCATION:}
+  # Regra de contagem da API DICT 2.12.1 (ENTRIES_READ_USER_ANTISCAN). Revalide antes de produção.
+  antiscan:
+    hit-cost: 1
+    miss-cost: 20
+    individual:
+      capacity: 100
+      refill-per-minute: 2
+      payment-credit: 1
+    business:
+      capacity: 1000
+      refill-per-minute: 20
+      payment-credit: 2

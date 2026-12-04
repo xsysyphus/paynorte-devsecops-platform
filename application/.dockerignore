@@ -1,0 +1,4 @@
+# só entra no contexto o que o build usa
+*
+!pom.xml
+!src/main

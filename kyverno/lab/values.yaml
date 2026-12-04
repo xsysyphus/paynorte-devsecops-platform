@@ -1,0 +1,27 @@
+# Kyverno do laboratório, com as imagens fixadas por digest. Para caber na memória, só roda o controlador de admissão,
+# que aceita ou recusa recursos. Em produção, use 3 réplicas e os outros controladores.
+admissionController:
+  replicas: 1
+  container:
+    image:
+      tag: v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d
+  initContainer:
+    image:
+      tag: v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b
+backgroundController:
+  enabled: false
+cleanupController:
+  enabled: false
+reportsController:
+  enabled: false
+upgrade:
+  legacyPolicyCheck:
+    image:
+      tag: v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
+crds:
+  migration:
+    image:
+      tag: v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
+webhooksCleanup:
+  image:
+    tag: v1.20.0@sha256:6079a30d75fe7ba868a5a7e5dfa71ee92a3a8bae97adcea1c8cfb1009280ee6c

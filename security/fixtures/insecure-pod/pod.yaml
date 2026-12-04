@@ -1,0 +1,11 @@
+# Inseguro de propósito, só para a demonstração: roda como root e não tem as proteções exigidas.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: inseguro
+spec:
+  containers:
+    - name: inseguro
+      image: nginx:latest
+      securityContext:
+        runAsUser: 0

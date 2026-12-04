@@ -1,0 +1,218 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verificações
+    uses: ./.github/workflows/verify.yml
+    permissions:
+      contents: read
+
+  image:
+    name: "Imagem ${{ matrix.name }}: varredura e gate"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: payments-api, context: application, check: 5, label: "5. Imagem da API (Trivy)" }
+          - { name: ai-security-intelligence, context: ai-security-intelligence, check: 6, label: "6. Imagem dos agentes de IA (Trivy)" }
+    env:
+      IMAGE: localhost/paynorte-${{ matrix.name }}:ci
+      CONTEXT: ${{ matrix.context }}
+      CHECK: ${{ matrix.check }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar as ferramentas e conferir o hash
+        uses: ./.github/actions/setup
+        with:
+          tools: trivy kubectl
+      - name: Construir a imagem, sem publicar
+        run: docker buildx build --load --tag "$IMAGE" "$CONTEXT"
+      - name: "Varredura com Trivy: imagem e lista de componentes (SBOM)"
+        run: |
+          security/scripts/scan.sh image reports "$IMAGE"
+          python3 security/gate/ci_summary.py scan --check "$CHECK" --reports reports
+      # fica sozinho na etapa: o resultado dela é o código de saída do gate
+      - name: "Decisão do gate: gate.py com as regras de gate.toml"
+        run: >-
+          python3 security/gate/gate.py --stage image --reports reports --output reports/gate-image.json
+          --commit "$GITHUB_SHA" --summary "$GITHUB_STEP_SUMMARY"
+      # daqui em diante, as etapas só explicam: podem reprovar, mas nunca desfazem a reprovação do gate
+      - name: Ler a decisão
+        id: titles
+        if: always()
+        # "shell: bash" liga o pipefail: sem ele, o tee esconderia uma falha
+        shell: bash
+        run: python3 security/gate/ci_summary.py titles --checks "$CHECK" --reports reports | tee -a "$GITHUB_OUTPUT"
+      # o nome da etapa mostra o resultado: ele é a única parte visível sem login
+      - name: "${{ matrix.label }} → ${{ steps.titles.outputs[format('check{0}', matrix.check)] || 'Sem resultado' }}"
+        if: always()
+        run: python3 security/gate/ci_summary.py gate --check "$CHECK" --reports reports
+      - name: Guardar os relatórios e o SBOM por 30 dias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-image-${{ matrix.name }}-${{ github.run_attempt }}
+          path: reports/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Lê código e relatórios do PR, que não são confiáveis, e por isso não pode escrever no repositório.
+  report:
+    name: Preparar os checks e o comentário
+    if: always()
+    needs: [verify, image]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      failed: ${{ steps.report.outputs.failed }}
+      results: ${{ steps.report.outputs.results }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Juntar os relatórios e montar os 7 checks
+        id: report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          REPOSITORY_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | {name, conclusion}' | jq --slurp . > "$RUNNER_TEMP/jobs.json"
+          mkdir -p "$RUNNER_TEMP/artifacts" report
+          # sem os arquivos, os checks reprovam e dizem qual etapa não gerou o relatório
+          gh run download "$GITHUB_RUN_ID" --dir "$RUNNER_TEMP/artifacts" --pattern "resumo-*" --pattern "security-*" \
+            || echo "nenhum relatório foi baixado"
+          python3 security/gate/ci_checks.py --jobs "$RUNNER_TEMP/jobs.json" --artifacts "$RUNNER_TEMP/artifacts" \
+            --repository "$REPOSITORY_URL" --sha "$HEAD_SHA" --url "$REPOSITORY_URL/actions/runs/$GITHUB_RUN_ID" \
+            --checks report/checks.json --output report/resumo.md --summary "$GITHUB_STEP_SUMMARY" \
+            --results "$RUNNER_TEMP/results.txt"
+          cat "$RUNNER_TEMP/results.txt"
+          {
+            echo "results=$(jq --raw-input --null-input --compact-output '[inputs]' "$RUNNER_TEMP/results.txt")"
+            echo "failed=$(jq --raw-output '[.[] | select(.conclusion != "success").name] | join(", ")
+              | if . == "" then "nenhum" else . end' report/checks.json)"
+          } >> "$GITHUB_OUTPUT"
+      - name: "Checks reprovados: ${{ steps.report.outputs.failed || 'lista não disponível' }}"
+        run: echo "O motivo está em cada check, na aba Checks do PR."
+      - name: Guardar os textos dos checks por 30 dias
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-report-${{ github.run_attempt }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Pode escrever no PR e por isso não baixa nem executa código: só publica os textos prontos. Em PR de fork, não roda.
+  publish:
+    name: Publicar os checks e o comentário
+    if: always() && needs.report.result == 'success' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: report
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Baixar os textos prontos
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "ci-report-$GITHUB_RUN_ATTEMPT" --dir report
+      - name: Publicar um check por ferramenta
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # só aceita os nomes numerados: um relatório não consegue criar um "Resultado final" falso
+          jq --compact-output --arg sha "$HEAD_SHA" '.[]
+            | select((.name | test("^[1-7][.] ")) and (.conclusion == "success" or .conclusion == "failure"))
+            | {name, head_sha: $sha, status: "completed", conclusion,
+               output: {title: .title[0:200], summary: .summary[0:65000], annotations: .annotations[0:50]}}' \
+            report/checks.json > checks.jsonl
+          [[ $(wc -l < checks.jsonl) -eq 7 ]]
+          while IFS= read -r check; do
+            gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input - \
+              --jq '"Check \(.name[0:1]): \(.conclusion), \(.html_url)"' <<< "$check"
+          done < checks.jsonl
+      - name: Criar ou atualizar o comentário
+        if: always()
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          jq --null-input --rawfile body report/resumo.md '{body: $body[0:60000]}' > body.json
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[]
+            | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- resumo-do-ci -->"))) | .id' | head -n 1)"
+          if [[ -n $id ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input body.json --jq '"Atualizado: " + .html_url'
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --input body.json --jq '"Criado: " + .html_url'
+          fi
+
+  # Só recomenda: fica fora do "Resultado final" e nunca muda a decisão do gate. Em PR de fork, não roda.
+  agents:
+    name: Agentes de IA
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    needs: [verify, image]
+    uses: ./.github/workflows/agentes-ia.yml
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      id-token: write
+      pull-requests: write
+    with:
+      pr: ${{ github.event.pull_request.number }}
+    secrets:
+      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      FOUNDRY_ENDPOINT: ${{ secrets.FOUNDRY_ENDPOINT }}
+
+  # única verificação obrigatória na proteção da main
+  final:
+    name: Resultado final
+    if: always()
+    needs: [verify, image, report]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # só mostra a lista, que não participa da decisão
+      - name: "Checks reprovados: ${{ needs.report.outputs.failed || 'lista não disponível' }}"
+        env:
+          RESULTS: ${{ needs.report.outputs.results }}
+        run: jq --raw-output '.[] | "- " + .' <<< "$RESULTS" || echo "lista não disponível"
+      # um job pulado ou cancelado também reprova: a proteção da branch trataria "pulado" como sucesso
+      - name: "Decisão: ${{ needs.verify.result == 'success' && needs.image.result == 'success' && 'aprovado, pode integrar' || 'reprovado, integração bloqueada' }}"
+        if: always()
+        env:
+          VERIFY: ${{ needs.verify.result }}
+          IMAGE: ${{ needs.image.result }}
+        run: |
+          echo "Código e testes: $VERIFY"
+          echo "Imagens: $IMAGE"
+          if [[ $VERIFY == success && $IMAGE == success ]]; then
+            echo "::notice title=Resultado final%3A aprovado::Código, testes e imagens passaram."
+          else
+            echo "::error title=Resultado final%3A reprovado::Código e testes: $VERIFY. Imagens: $IMAGE. Veja a origem nos checks de 1 a 7."
+            exit 1
+          fi

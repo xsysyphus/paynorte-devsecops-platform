@@ -1,0 +1,16 @@
+name: Ferramentas fixadas
+description: Instala as ferramentas de scripts/tools.lock e confere o hash de cada uma.
+inputs:
+  tools:
+    description: Ferramentas separadas por espaço
+    required: true
+runs:
+  using: composite
+  steps:
+    # sem cache de propósito: o binário é sempre baixado e conferido, e um cache adulterado não é aproveitado
+    - shell: bash
+      env:
+        TOOLS: ${{ inputs.tools }}
+      run: |
+        read -ra tools <<< "$TOOLS"
+        scripts/install-tools.sh "${tools[@]}"

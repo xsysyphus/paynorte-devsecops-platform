@@ -1,0 +1,34 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 3Gi
+    limits.cpu: "6"
+    limits.memory: 4Gi
+    pods: "15"
+    # nenhum serviço pode se expor direto: a entrada é sempre pelo ALB com WAF
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: containers
+spec:
+  limits:
+    - type: Container
+      min:
+        cpu: 25m
+        memory: 32Mi
+      max:
+        cpu: "2"
+        memory: 1Gi
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      default:
+        cpu: 250m
+        memory: 128Mi

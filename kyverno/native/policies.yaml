@@ -1,0 +1,213 @@
+# Gerado por kyverno/native/build.py a partir de kyverno/policies. Não edite este arquivo.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: paynorte-disallow-ephemeral-containers
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [pods/ephemeralcontainers]
+  validations:
+    - expression: object.spec.?ephemeralContainers.orValue([]).size() == 0
+      message: Container de depuração não é permitido. Use o procedimento de BreakGlass.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: paynorte-disallow-ephemeral-containers
+spec:
+  policyName: paynorte-disallow-ephemeral-containers
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: paynorte-disallow-privileged
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: variables.containers.all(c, c.?securityContext.?privileged.orValue(false) == false)
+      message: Container privilegiado não é permitido.
+    - expression: >-
+        !object.spec.?hostNetwork.orValue(false) && !object.spec.?hostPID.orValue(false) &&
+        !object.spec.?hostIPC.orValue(false)
+      message: O pod não pode usar a rede, os processos nem o IPC do nó.
+    - expression: object.spec.?volumes.orValue([]).all(v, !has(v.hostPath))
+      message: Volume hostPath não é permitido.
+    - expression: variables.containers.all(c, c.?ports.orValue([]).all(p, p.?hostPort.orValue(0) == 0))
+      message: hostPort não é permitido.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: paynorte-disallow-privileged
+spec:
+  policyName: paynorte-disallow-privileged
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: paynorte-require-hardening
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: variables.containers.all(c, c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
+      message: Defina allowPrivilegeEscalation como false.
+    - expression: variables.containers.all(c, c.?securityContext.?readOnlyRootFilesystem.orValue(false) == true)
+      message: Defina readOnlyRootFilesystem como true.
+    - expression: >-
+        variables.containers.all(c, 'ALL' in c.?securityContext.?capabilities.?drop.orValue([]) &&
+        c.?securityContext.?capabilities.?add.orValue([]).size() == 0)
+      message: Remova todas as capabilities (drop ALL) e não adicione nenhuma.
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?seccompProfile.?type.orValue(
+        object.spec.?securityContext.?seccompProfile.?type.orValue('Unconfined')) == 'RuntimeDefault')
+      message: Use o perfil seccomp RuntimeDefault.
+    - expression: object.spec.?automountServiceAccountToken.orValue(true) == false
+      message: Defina automountServiceAccountToken como false.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: paynorte-require-hardening
+spec:
+  policyName: paynorte-require-hardening
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: paynorte-require-non-root
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?runAsNonRoot.orValue(
+        object.spec.?securityContext.?runAsNonRoot.orValue(false)) == true)
+      message: Defina runAsNonRoot como true.
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?runAsUser.orValue(
+        object.spec.?securityContext.?runAsUser.orValue(65532)) > 0)
+      message: O container não pode usar o UID 0.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: paynorte-require-non-root
+spec:
+  policyName: paynorte-require-non-root
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: paynorte-require-resources
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c, ['cpu', 'memory'].all(r,
+        r in c.?resources.?requests.orValue({}) && r in c.?resources.?limits.orValue({})))
+      message: Defina requests e limits de CPU e memória em todos os containers.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: paynorte-require-resources
+spec:
+  policyName: paynorte-require-resources
+  validationActions: [Deny]
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: paynorte-restrict-images
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+    - name: lab
+      expression: namespaceObject.metadata.?labels[?'paynorte.io/environment'].orValue('') == 'dev'
+    - name: pattern
+      # registro local e PostgreSQL só valem no laboratório (dev)
+      expression: >-
+        variables.lab
+        ? '^((ghcr\\.io/xsysyphus|paynorte-registry\\.localhost:5000)/paynorte-(payments-api|ai-security-intelligence)|docker\\.io/library/postgres:18-alpine)@sha256:[a-f0-9]{64}$'
+        : '^ghcr\\.io/xsysyphus/paynorte-(payments-api|ai-security-intelligence)@sha256:[a-f0-9]{64}$'
+  validations:
+    - expression: variables.containers.all(c, c.image.matches(variables.pattern))
+      message: Imagem não aprovada. Use uma imagem da PayNorte fixada por digest (@sha256).
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: paynorte-restrict-images
+spec:
+  policyName: paynorte-restrict-images
+  validationActions: [Deny]

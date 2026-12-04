@@ -1,0 +1,2 @@
+# Copie para terraform.tfvars, que fica fora do Git, e troque pelos valores reais.
+account_id = "000000000000"

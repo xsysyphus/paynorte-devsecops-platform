@@ -1,0 +1,16 @@
+# Ferramentas do laboratório e do CI. Formato: nome|versão|algoritmo:hash|tipo|caminho-no-pacote|url
+# tipo: bin (binário direto), tgz ou zip (extrai um binário) ou dir (extrai a árvore inteira, sem o primeiro nível)
+# Para atualizar: confira o hash na origem oficial e abra um PR só com esta mudança.
+trivy|0.76.2|sha256:bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf|tgz|trivy|https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
+gitleaks|8.30.1|sha256:551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb|tgz|gitleaks|https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+cosign|3.1.6|sha256:318a99ade4156a0c4113aa983b46c0a0830fa7896a096c63121ee47b610a94c6|bin|-|https://github.com/sigstore/cosign/releases/download/v3.1.6/cosign-linux-amd64
+kind|0.33.0|sha256:aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d|bin|-|https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+kubectl|1.36.7|sha256:b08f96b43904747897fe569b3c51056b00ddfc67847f6db1bf9fe0c9583a2d26|bin|-|https://dl.k8s.io/release/v1.36.7/bin/linux/amd64/kubectl
+helm|4.3.2|sha256:d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983|tgz|linux-amd64/helm|https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz
+kyverno|1.20.0|sha256:06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2|tgz|kyverno|https://github.com/kyverno/kyverno/releases/download/v1.20.0/kyverno-cli_v1.20.0_linux_x86_64.tar.gz
+actionlint|1.7.12|sha256:8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8|tgz|actionlint|https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+kubeconform|0.8.0|sha256:9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883|tgz|kubeconform|https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz
+jdk|25.0.5.1+2|sha256:760f91b22c3efc9bd1b64ff950598231be82928cc807e30691a0e7a2995a62c0|dir|-|https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz
+maven|3.10.2|sha512:57d2db6b37e7582119137ade544557bba741b29e62109ef81539a2bdfd6d0e641fdd5d8edb014af1816d0510deac6fac8f347433b3a1aa36316ba85aa77b8119|dir|-|https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/apache-maven-3.10.2-bin.tar.gz
+terraform|1.17.2|sha256:e6f16b2f0b137ee5729caa8c4e79a3bae4ee261acd198a1fcfa8584a6296605b|zip|terraform|https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_linux_amd64.zip
+uv|0.13.8|sha256:5acfd9177cfecf0bf87578f059728215ccc884388988f55f7a65041b57387d91|tgz|uv-x86_64-unknown-linux-gnu/uv|https://github.com/astral-sh/uv/releases/download/0.13.8/uv-x86_64-unknown-linux-gnu.tar.gz

@@ -1,0 +1,38 @@
+# Argo CD do laboratório. O script copia o manifesto oficial, conferido por hash, para install.yaml ao lado deste arquivo.
+# Ficam de fora o login externo, as notificações e o ApplicationSet, que o laboratório não usa. Em produção, use a
+# versão em alta disponibilidade, com SSO e sem o usuário admin.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - install.yaml
+  - git-server.yaml
+images:
+  - name: quay.io/argoproj/argocd
+    digest: sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+  - name: public.ecr.aws/docker/library/redis
+    digest: sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79
+patches:
+  - patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: argocd-dex-server }
+  - patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: argocd-notifications-controller }
+  - patch: |-
+      $patch: delete
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: { name: argocd-applicationset-controller }
+  # confere o Git a cada 30 segundos, para a demonstração não precisar esperar minutos
+  - patch: |-
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: { name: argocd-cm }
+      data:
+        timeout.reconciliation: 30s
+        timeout.reconciliation.jitter: 0s

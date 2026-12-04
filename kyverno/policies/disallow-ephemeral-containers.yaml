@@ -1,0 +1,23 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-ephemeral-containers
+  annotations:
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Bloqueia containers de depuração em pods em execução.
+spec:
+  validationActions: [Deny]
+  # se o Kyverno não responder, a mudança é recusada
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [UPDATE]
+        resources: [pods/ephemeralcontainers]
+  validations:
+    - expression: object.spec.?ephemeralContainers.orValue([]).size() == 0
+      message: Container de depuração não é permitido. Use o procedimento de BreakGlass.

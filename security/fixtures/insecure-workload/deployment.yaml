@@ -1,0 +1,26 @@
+# Fixture insegura de propósito: usada no teste negativo do Kyverno e na análise do agente de arquitetura.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: insecure-payments
+  namespace: paynorte-dev
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: insecure-payments
+  template:
+    metadata:
+      labels:
+        app: insecure-payments
+    spec:
+      hostNetwork: true
+      containers:
+        - name: payments
+          image: docker.io/library/nginx:latest
+          env:
+            - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+              value: "*"
+          securityContext:
+            privileged: true
+            runAsUser: 0

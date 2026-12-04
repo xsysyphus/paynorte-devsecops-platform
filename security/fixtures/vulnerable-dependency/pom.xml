@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fixture vulnerável de propósito, usada só para provar que o gate bloqueia. Não é compilada, publicada nem
+     referenciada pela aplicação. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>br.com.paynorte.fixtures</groupId>
+  <artifactId>vulnerable-dependency</artifactId>
+  <version>1.0.0</version>
+  <dependencies>
+    <dependency>
+      <!-- driver do PostgreSQL com injeção de SQL (CVE-2024-1597), corrigida na 42.7.2 -->
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>42.7.1</version>
+    </dependency>
+  </dependencies>
+</project>

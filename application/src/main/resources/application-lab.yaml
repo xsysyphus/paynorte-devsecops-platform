@@ -1,0 +1,4 @@
+# Só no laboratório: carrega chaves Pix sintéticas. Nunca ative este perfil em produção.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/lab

@@ -1,0 +1,157 @@
+# Os agentes de IA leem os relatórios do CI de um PR e comentam nele. Só recomendam: ficam fora do "Resultado final" e
+# nunca mudam a decisão do gate. O CI chama este workflow em cada PR. À mão, ele comenta num PR que já passou pelo CI.
+name: Agentes de IA
+on:
+  workflow_call:
+    inputs:
+      pr:
+        type: number
+        required: true
+    secrets:
+      AZURE_CLIENT_ID:
+        required: false
+      AZURE_TENANT_ID:
+        required: false
+      FOUNDRY_ENDPOINT:
+        required: false
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Número do PR que vai receber o comentário
+        type: number
+        required: true
+
+permissions: {}
+
+jobs:
+  analyze:
+    name: Analisar com os agentes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      # baixa os relatórios do CI
+      actions: read
+      contents: read
+      # entra no Azure sem senha: a identidade só aceita este repositório e só pode chamar os agentes
+      id-token: write
+      # lista os arquivos alterados no PR
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.target.outputs.sha }}
+      result: ${{ steps.comment.outputs.result }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ inputs.pr }}
+      HAS_ACCESS: ${{ secrets.AZURE_CLIENT_ID != '' && secrets.AZURE_TENANT_ID != '' && secrets.FOUNDRY_ENDPOINT != '' }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar as ferramentas e conferir o hash
+        uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Localizar o commit e a execução do CI
+        id: target
+        env:
+          EVENT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: scripts/ci/agentes-ia.sh target
+      - name: "Montar a entrada: o que o gate bloqueou, falhas críticas e infraestrutura alterada"
+        id: inputs
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          RUN: ${{ steps.target.outputs.run }}
+        run: scripts/ci/agentes-ia.sh inputs
+      # uma falha de login não reprova o job: o comentário explica que os agentes não foram chamados
+      - name: Entrar no Azure sem senha (OIDC)
+        id: login
+        if: steps.inputs.outputs.agents != '0' && env.HAS_ACCESS == 'true'
+        continue-on-error: true
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          allow-no-subscriptions: true
+      - name: Chamar os agentes no Microsoft Foundry
+        if: steps.login.outcome == 'success'
+        env:
+          FOUNDRY_ENDPOINT: ${{ secrets.FOUNDRY_ENDPOINT }}
+        run: scripts/ci/agentes-ia.sh agents
+      - name: Escrever o comentário
+        id: comment
+        if: always() && steps.inputs.outcome == 'success'
+        env:
+          SHA: ${{ steps.target.outputs.sha }}
+          RUN: ${{ steps.target.outputs.run }}
+          LOGIN: ${{ steps.login.outcome || 'skipped' }}
+          UNAVAILABLE: >-
+            ${{ steps.inputs.outputs.agents != '0' && steps.login.outcome != 'success' && (env.HAS_ACCESS == 'true'
+            && 'o login no Azure falhou' || 'o acesso ao Foundry não está configurado neste repositório') || '' }}
+        run: scripts/ci/agentes-ia.sh comment
+      # daqui em diante, o nome de cada etapa mostra um resultado: ele é a única parte visível sem login
+      - name: "Entrada → ${{ steps.comment.outputs.input || 'não montada' }}"
+        if: always()
+        run: echo "O que o gate bloqueou e as falhas críticas, sem repetição, mais os arquivos de infraestrutura alterados."
+      - name: >-
+          Login no Azure → ${{ steps.login.outcome == 'success' && 'ok, sem senha (OIDC)'
+          || steps.login.outcome == 'failure' && 'falhou, o motivo está no aviso AADSTS acima'
+          || 'não tentado, nada a analisar ou sem acesso configurado' }}
+        if: always()
+        env:
+          LOGIN: ${{ steps.login.outcome || 'skipped' }}
+        run: echo "Resultado do login no Azure = $LOGIN"
+      - name: "Agente de vulnerabilidades → ${{ steps.comment.outputs.vulnerability || 'sem resultado' }}"
+        if: always()
+        run: echo "O motivo completo está no aviso deste job, no resumo da execução e no comentário do PR."
+      - name: "Agente de arquitetura → ${{ steps.comment.outputs.architecture || 'sem resultado' }}"
+        if: always()
+        run: echo "O motivo completo está no aviso deste job, no resumo da execução e no comentário do PR."
+      - name: "Agentes de IA → ${{ steps.comment.outputs.result || 'sem resultado' }}"
+        if: always()
+        run: echo "Só recomendação. A decisão continua com o gate e com o check \"Resultado final\"."
+      - name: Guardar o comentário, as respostas e a trilha de auditoria por 30 dias
+        if: always() && steps.comment.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agentes-ia-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/agentes/comentario/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Pode escrever no PR e por isso não baixa nem executa código: só publica o texto pronto.
+  publish:
+    name: Publicar o comentário
+    needs: analyze
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      # check neutro na aba Checks do PR: mostra o resultado, mas não aprova nem bloqueia
+      checks: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ inputs.pr }}
+    steps:
+      - name: Baixar o comentário pronto
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "agentes-ia-$GITHUB_RUN_ATTEMPT" --dir comentario
+      - name: Criar ou atualizar o comentário dos agentes
+        run: |
+          jq --null-input --rawfile body comentario/comentario.md '{body: $body[0:60000]}' > body.json
+          id="$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[]
+            | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- agentes-de-ia -->"))) | .id' | head -n 1)"
+          if [[ -n $id ]]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" --input body.json --jq '"Atualizado: " + .html_url'
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --input body.json --jq '"Criado: " + .html_url'
+          fi
+      - name: "Publicar o check \"Agentes de IA: recomendação\" → ${{ needs.analyze.outputs.result || 'sem resultado' }}"
+        env:
+          SHA: ${{ needs.analyze.outputs.sha }}
+          TITLE: ${{ needs.analyze.outputs.result }}
+        run: |
+          jq --null-input --arg sha "$SHA" --arg title "${TITLE:-sem resultado}" --rawfile summary comentario/comentario.md \
+            '{name: "Agentes de IA: recomendação (não decide)", head_sha: $sha, status: "completed", conclusion: "neutral",
+              output: {title: $title[0:200], summary: $summary[0:65000]}}' \
+            | gh api --method POST "repos/$GITHUB_REPOSITORY/check-runs" --input - --jq '"Check: " + .html_url'

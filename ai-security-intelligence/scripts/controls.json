@@ -1,0 +1,53 @@
+{
+ "controls": [
+  {
+   "id": "SUP-01",
+   "title": "Varredura de dependências",
+   "objective": "Conhecer vulnerabilidades antes de publicar",
+   "evidence": "relatório de varredura e decisão do gate",
+   "acceptance": "Nenhum achado crítico sem exceção válida",
+   "references": [
+    "NIST SSDF PW.4 e RV.1",
+    "ISO 27001:2022 A.8.8",
+    "OWASP Top 10:2025 A03",
+    "PCI DSS 4.0.1 6.3"
+   ]
+  },
+  {
+   "id": "SUP-03",
+   "title": "Assinatura e verificação de imagem",
+   "objective": "Garantir a origem e a integridade",
+   "evidence": "assinatura Cosign verificada e rejeição de imagem sem assinatura",
+   "acceptance": "Imagem assinada aceita e imagem sem assinatura recusada",
+   "references": [
+    "SLSA",
+    "NIST SSDF PS.2",
+    "OWASP Top 10:2025 A08"
+   ]
+  },
+  {
+   "id": "APP-01",
+   "title": "Autenticação e autorização da API",
+   "objective": "Impedir acesso indevido a pagamentos",
+   "evidence": "testes com tokens forjados e acesso a pagamento alheio",
+   "acceptance": "Todos os tokens forjados e acessos a dados alheios recusados",
+   "references": [
+    "OWASP ASVS 5.0 V8 e V9",
+    "OWASP Top 10:2025 A01 e A07",
+    "ISO 27001:2022 A.8.26"
+   ]
+  },
+  {
+   "id": "APP-03",
+   "title": "Proteção contra enumeração de chaves Pix",
+   "objective": "Impedir a descoberta de chaves em massa",
+   "evidence": "testes em paralelo, testes pelo pagamento e cenários do alerta",
+   "acceptance": "Sexta consulta inexistente de PF bloqueada, inclusive em paralelo e pelo pagamento",
+   "references": [
+    "OWASP ASVS 5.0 V2 e V4",
+    "OWASP Top 10:2025 A06",
+    "API DICT 2.12.1 do Banco Central"
+   ]
+  }
+ ]
+}

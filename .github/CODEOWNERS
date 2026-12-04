@@ -1,0 +1,15 @@
+# A última regra que combinar é a que vale. No laboratório há um único dono. Em uso real, troque por times e exija
+# revisão de alguém diferente do autor: com uma só pessoa, não existe segregação de funções.
+*                               @xsysyphus
+
+# Decisões de segurança: time de segurança
+/.github/                       @xsysyphus
+/security/                      @xsysyphus
+/kyverno/                       @xsysyphus
+/scripts/                       @xsysyphus
+/ai-security-intelligence/paynorte_ai/agents/ @xsysyphus
+
+# Infraestrutura: plataforma e segurança
+/argocd/                        @xsysyphus
+/infrastructure/                @xsysyphus
+/kubernetes/                    @xsysyphus

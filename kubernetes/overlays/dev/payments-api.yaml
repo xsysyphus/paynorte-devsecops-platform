@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  annotations:
+    # o Argo CD só cria a API depois que o banco fica pronto
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  template:
+    spec:
+      containers:
+        - name: payments-api
+          volumeMounts:
+            - { name: jwt-public-key, mountPath: /etc/paynorte/jwt, readOnly: true }
+      volumes:
+        # chave pública criada por scripts/lab; a privada nunca entra no cluster
+        - name: jwt-public-key
+          configMap:
+            name: payments-api-jwt

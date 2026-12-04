@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payments-api
+data:
+  DB_POOL_SIZE: "10"
+  JWT_AUDIENCE: paynorte-payments-api

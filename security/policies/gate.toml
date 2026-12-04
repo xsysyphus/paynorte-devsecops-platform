@@ -1,0 +1,33 @@
+# Política do gate. Toda mudança exige revisão do time de segurança (CODEOWNERS).
+# O gate recusa uma política que deixe de bloquear achado crítico ou que só avise sobre achado alto.
+
+# Relatórios obrigatórios de cada etapa. Se algum faltar ou for inválido, o pipeline é bloqueado.
+# A lista fica aqui, e não no workflow, para que um workflow não consiga deixar um relatório de fora.
+[reports.source]
+"gitleaks.json" = "gitleaks"
+"semgrep.json" = "semgrep"
+"trivy-dependencies.json" = "trivy"
+"trivy-config.json" = "trivy"
+
+# Roda para cada imagem, com a pasta de relatórios só daquela imagem.
+[reports.image]
+"trivy-image.json" = "trivy"
+
+[severity]
+critical = "block"
+# Dependência alta sem versão corrigida vira aviso. Código e configuração próprios sempre podem ser corrigidos.
+high = "block-if-fixable"
+medium = "warn"
+low = "warn"
+
+[exceptions]
+min_justification = 40
+# achado crítico: dois aprovadores e prazo curto
+critical_approvers = 2
+critical_max_days = 15
+# papéis fictícios; em uso real, usuários do GitHub que fazem parte do time de segurança
+approvers = ["head-seguranca", "lider-appsec", "gestor-riscos"]
+
+[exceptions.max_days]
+risk-accepted = 30
+false-positive = 90

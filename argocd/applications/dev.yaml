@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payments-api-dev
+  namespace: argocd
+spec:
+  project: paynorte-dev
+  source:
+    repoURL: https://github.com/xsysyphus/paynorte-devsecops-platform.git
+    targetRevision: main
+    path: kubernetes/overlays/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: paynorte-dev
+  revisionHistoryLimit: 10
+  syncPolicy:
+    automated:
+      # desfaz mudança manual e remove o que saiu do Git
+      selfHeal: true
+      prune: true
+      allowEmpty: false
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }
+    syncOptions:
+      - ServerSideApply=true
+      - PruneLast=true
+      - ApplyOutOfSyncOnly=true

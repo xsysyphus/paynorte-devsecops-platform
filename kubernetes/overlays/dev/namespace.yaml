@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: paynorte-dev
+  labels:
+    paynorte.io/environment: dev
+    # ativa as políticas do Kyverno
+    paynorte.io/policy: enforced
+    # segunda barreira, do próprio Kubernetes: continua valendo se o Kyverno estiver fora do ar
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.36
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

@@ -1,0 +1,24 @@
+{
+  "agents": {
+    "vulnerability-intelligence": {
+      "name": "paynorte-vulnerability-intelligence",
+      "version": "3",
+      "fingerprint": "ea793db4565c8d43911bc25ca9513fbde7a57caa2eef22f6f528d2d7b4f5f048"
+    },
+    "audit-compliance": {
+      "name": "paynorte-audit-compliance",
+      "version": "3",
+      "fingerprint": "8e41175edb9962ffc581211abd458c467fc616c756d20c071c0394b8ebf363ba"
+    },
+    "architecture-advisor": {
+      "name": "paynorte-architecture-advisor",
+      "version": "3",
+      "fingerprint": "4fb4c4850855f1a26c37fc32e9db678e1f8fd81f297bae58769575c5034a1526"
+    },
+    "incident-analyst": {
+      "name": "paynorte-incident-analyst",
+      "version": "3",
+      "fingerprint": "a4a9c70263f1955c85e4d49b2b44b15722504713042ec32abcd59eefd994b9bd"
+    }
+  }
+}

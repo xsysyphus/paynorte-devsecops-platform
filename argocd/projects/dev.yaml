@@ -1,0 +1,32 @@
+# Limita a origem, o destino e os tipos de recurso deste ambiente. Um erro em um ambiente não alcança os outros.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: paynorte-dev
+  namespace: argocd
+spec:
+  description: Aplicações da PayNorte em dev
+  sourceRepos:
+    - https://github.com/xsysyphus/paynorte-devsecops-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: paynorte-dev
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: paynorte-dev
+  # Secret e ClusterRole ficam de fora: o Git não guarda segredo nem concede permissão no cluster inteiro
+  namespaceResourceWhitelist:
+    - { group: "", kind: ConfigMap }
+    - { group: "", kind: LimitRange }
+    - { group: "", kind: ResourceQuota }
+    - { group: "", kind: Service }
+    - { group: "", kind: ServiceAccount }
+    - { group: apps, kind: Deployment }
+    - { group: apps, kind: StatefulSet }
+    - { group: networking.k8s.io, kind: NetworkPolicy }
+    - { group: policy, kind: PodDisruptionBudget }
+    - { group: rbac.authorization.k8s.io, kind: Role }
+    - { group: rbac.authorization.k8s.io, kind: RoleBinding }
+  orphanedResources:
+    warn: true

@@ -1,0 +1,19 @@
+# Regras de segurança do cluster. Este projeto só aceita os tipos de política abaixo e nenhum recurso de aplicação.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: paynorte-platform
+  namespace: argocd
+spec:
+  description: Políticas de segurança do cluster
+  sourceRepos:
+    - https://github.com/xsysyphus/paynorte-devsecops-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kyverno
+  clusterResourceWhitelist:
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicy }
+    - { group: admissionregistration.k8s.io, kind: ValidatingAdmissionPolicyBinding }
+    - { group: policies.kyverno.io, kind: ValidatingPolicy }
+  namespaceResourceBlacklist:
+    - { group: "*", kind: "*" }

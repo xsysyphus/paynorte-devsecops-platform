@@ -1,0 +1,42 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-hardening
+  annotations:
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: Exige as configurações de segurança do container.
+spec:
+  validationActions: [Deny]
+  # se o Kyverno não responder, a mudança é recusada
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        paynorte.io/policy: enforced
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # aplica a mesma regra a Deployment, Job e afins: o erro aparece já no sync do Argo CD
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: variables.containers.all(c, c.?securityContext.?allowPrivilegeEscalation.orValue(true) == false)
+      message: Defina allowPrivilegeEscalation como false.
+    - expression: variables.containers.all(c, c.?securityContext.?readOnlyRootFilesystem.orValue(false) == true)
+      message: Defina readOnlyRootFilesystem como true.
+    - expression: >-
+        variables.containers.all(c, 'ALL' in c.?securityContext.?capabilities.?drop.orValue([]) &&
+        c.?securityContext.?capabilities.?add.orValue([]).size() == 0)
+      message: Remova todas as capabilities (drop ALL) e não adicione nenhuma.
+    - expression: >-
+        variables.containers.all(c, c.?securityContext.?seccompProfile.?type.orValue(
+        object.spec.?securityContext.?seccompProfile.?type.orValue('Unconfined')) == 'RuntimeDefault')
+      message: Use o perfil seccomp RuntimeDefault.
+    - expression: object.spec.?automountServiceAccountToken.orValue(true) == false
+      message: Defina automountServiceAccountToken como false.

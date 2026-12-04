@@ -1,0 +1,60 @@
+# Plan real dos quatro ambientes, sem conta AWS: só a identidade da conta é simulada. Não usa segredos e não tem apply.
+name: Terraform plan
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "infrastructure/aws/**"
+      - "scripts/terraform-plan.sh"
+      - ".github/workflows/terraform-plan.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: terraform-plan-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: "Terraform plan: ${{ matrix.ambiente }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        ambiente: [identity, dev, hml, prd]
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Instalar o Terraform e conferir o hash
+        uses: ./.github/actions/setup
+        with:
+          tools: terraform
+      - name: "terraform plan de ${{ matrix.ambiente }}, na conta fictícia"
+        id: plan
+        env:
+          AMBIENTE: ${{ matrix.ambiente }}
+        run: scripts/terraform-plan.sh "$AMBIENTE" "$RUNNER_TEMP/plan"
+      # o nome da etapa mostra o resultado: ele é a única parte visível sem login
+      - name: "Resultado: ${{ steps.plan.outputs.resultado || 'não disponível' }}"
+        if: always()
+        env:
+          OUTCOME: ${{ steps.plan.outcome }}
+        run: |
+          echo "O plan completo está no resumo desta execução e no artefato."
+          [[ $OUTCOME == success ]]
+      - name: Guardar o plan por 30 dias
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: terraform-plan-${{ matrix.ambiente }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/plan/plan.txt
+            ${{ runner.temp }}/plan/chamadas.log
+          if-no-files-found: error
+          retention-days: 30

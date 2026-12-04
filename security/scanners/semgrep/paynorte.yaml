@@ -1,0 +1,35 @@
+# Regras próprias: protegem decisões de segurança desta plataforma que regras genéricas não conhecem.
+rules:
+  - id: paynorte-pix-key-in-url
+    languages: [java]
+    severity: ERROR
+    message: A chave Pix é dado pessoal e não pode fazer parte da URL, que aparece em logs. Envie no corpo.
+    patterns:
+      - pattern-either:
+          - pattern: '@GetMapping("$PATH")'
+          - pattern: '@PostMapping("$PATH")'
+          - pattern: '@RequestMapping("$PATH")'
+      - metavariable-regex:
+          metavariable: $PATH
+          regex: (?i).*\{(pix_?)?key\}.*
+  - id: paynorte-permit-all-requests
+    languages: [java]
+    severity: ERROR
+    message: A API nega por padrão. Libere só a rota necessária, com o escopo certo.
+    pattern: $X.anyRequest().permitAll()
+  - id: paynorte-ai-tools-forbidden
+    languages: [python]
+    severity: ERROR
+    message: Os agentes são consultivos e não podem receber ferramentas.
+    patterns:
+      - pattern-either:
+          - pattern: PromptAgentDefinition(..., tools=$T, ...)
+          - pattern: $C.responses.create(..., tools=$T, ...)
+  - id: paynorte-foundry-api-key-forbidden
+    languages: [python]
+    severity: ERROR
+    message: O Foundry é acessado só com identidade do Entra ID. Não use chave de API.
+    pattern-either:
+      - pattern: AzureKeyCredential(...)
+      - pattern: OpenAI(..., api_key=$K, ...)
+      - pattern: AzureOpenAI(..., api_key=$K, ...)

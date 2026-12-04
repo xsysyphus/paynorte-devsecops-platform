@@ -1,0 +1,25 @@
+# Laboratório em Kind. O digest é trocado por scripts/lab depois do build.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: paynorte-dev
+resources:
+  - namespace.yaml
+  - ../../base/guardrails
+  - ../../base/payments-api
+  - postgres.yaml
+  - network.yaml
+patches:
+  - path: payments-api.yaml
+configMapGenerator:
+  - name: payments-api
+    behavior: merge
+    literals:
+      - DB_URL=jdbc:postgresql://postgres:5432/payments
+      - JWT_ISSUER=https://idp.paynorte.example
+      - JWT_PUBLIC_KEY_LOCATION=file:/etc/paynorte/jwt/public.pem
+      - SPRING_PROFILES_ACTIVE=lab
+images:
+  # digest zerado: nenhuma imagem foi promovida para este ambiente
+  - name: payments-api
+    newName: paynorte-registry.localhost:5000/paynorte-payments-api
+    digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

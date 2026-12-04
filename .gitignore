@@ -1,0 +1,55 @@
+# ferramentas e ambientes locais
+.tools/
+.venv/
+.delegacao/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+target/
+*.class
+
+# terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+*.tfplan
+
+# segredos e chaves: nunca versionar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+cosign.key
+lab-secrets/
+
+# saídas geradas; evidências são regeneradas por script
+security/reports/*
+!security/reports/.gitkeep
+evidence/
+*.db
+*.sqlite
+*.log
+
+.idea/
+.vscode/
+.DS_Store
+
+# cache local de providers usado só no desenvolvimento
+.tfcache/
+
+node_modules/
+
+# valores de conta: só os exemplos são versionados
+terraform.tfvars
+*.auto.tfvars
+
+# criado pelo LibreOffice enquanto um arquivo está aberto
+.~lock.*#
