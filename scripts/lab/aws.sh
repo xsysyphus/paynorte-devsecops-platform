@@ -135,7 +135,9 @@ publish() {
     || ! docker image inspect "paynorte-payments-api:$approved" >/dev/null 2>&1; then
     fail "falta aprovar a imagem da API deste commit: rode scripts/lab/images.sh"
   fi
-  WORK="$(mktemp -d)"
+  # em disco: o /tmp do WSL fica na memória, e o espelho passa de 1 GB
+  mkdir -p .tools/tmp
+  WORK="$(mktemp -d -p "$ROOT/.tools/tmp")"
   trap 'rm -rf "${WORK:?}"' EXIT
   # shellcheck source=scripts/lab/mirror.sh
   source scripts/lab/mirror.sh
