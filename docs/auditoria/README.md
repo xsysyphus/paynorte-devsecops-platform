@@ -10,7 +10,7 @@ que prova, onde está a prova e em que estado está:
   Prova o código, não a conta.
 - **Proposta:** arquitetura em [`AWS.md`](../architecture/AWS.md), sem módulo ainda.
 
-A amostra foi coletada em 04/12/2026. O arquivo `amostra/SHA256SUMS` guarda o hash de cada arquivo, e
+A amostra reúne execuções de 01/12 a 05/12/2026, e cada arquivo diz a data e o commit da sua execução. O arquivo `amostra/SHA256SUMS` guarda o hash de cada arquivo, e
 `scripts/audit/conferir.sh` confere os hashes e resume os resultados. Nenhum arquivo traz segredo: só nomes, resultados e digests.
 
 ## 1. Controle de acesso

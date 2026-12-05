@@ -3,9 +3,10 @@
 Documento para o diretor de tecnologia e o time de plataforma. As atividades consideram o
 ambiente descrito no Discovery: Java/Spring Boot, Go, Python, EKS, Argo CD, Bitbucket com
 Bitbucket Pipelines, RDS PostgreSQL, MongoDB, SQS e SNS. O Bitbucket continua: o gate é um script
-e um arquivo de regras, e roda no Bitbucket Pipelines do mesmo jeito que roda no CI desta demonstração.
+e um arquivo de regras, que rodam no Bitbucket Pipelines com os mesmos comandos do CI desta demonstração
+(o `bitbucket-pipelines.yml` mostra os estágios de código e de imagem).
 
-Nenhuma atividade exige parar uma entrega. A correção de biblioteca sai em PR separado da feature,
+O plano mantém o fluxo de entregas de produto. A correção de biblioteca sai em PR separado da feature,
 mudança estrutural não acontece em dia crítico da folha, e a dívida antiga entra como exceção com
 dono e prazo, para o gate avisar sobre o que é novo na primeira semana e bloquear a partir da segunda (F1-04). Atividades de contenção da
 primeira semana vêm antes das fases. Cada atividade tem ID único usado nas dependências.
@@ -175,11 +176,11 @@ Executar na ordem de risco, iniciando no dia 0.
 - Riscos: Falso positivo bloquear entrega urgente; segredo já rotacionado ainda disparar
   alerta; time de desenvolvimento não saber como resolver
 - Esforço: 1,0 pessoa-dia
-- Critério de conclusão: Gitleaks executando em todo push e pull request nos repositórios
-  principais; gate bloqueia merge se houver segredo detectado; lista de falsos positivos
+- Critério de conclusão: Gitleaks no pre-commit dos desenvolvedores e em todo pull request
+  nos repositórios principais; gate bloqueia merge se houver segredo detectado; lista de falsos positivos
   versionada com justificativa; alerta para o canal de segurança no primeiro disparo;
   instrução no README de cada repositório explicando como agir em caso de bloqueio
-- Impacto operacional: Desenvolvedores podem ter push bloqueado; exceções exigem aprovador
+- Impacto operacional: Desenvolvedores podem ter o commit ou o merge bloqueado; exceções exigem aprovador
   do time de segurança
 - Apoio: Engenharia de segurança
 
@@ -904,8 +905,8 @@ A equipe conta com os seguintes profissionais:
 Papel: Engenharia de plataforma
   Pessoas: 3 (Fase 1, com reforço temporário de uma pessoa dos times de produto), 2 (Fase 2)
   e 1,5 (Fase 3, uma pessoa emprestada para segurança)
-  Capacidade por fase (80%): 48,0 / 32,0 / 24,0 pessoa-dias
-  Teto de 85% por fase: 40,8 / 27,2 / 20,4 pessoa-dias
+  Capacidade por fase (80%): 44,0 / 32,0 / 24,0 pessoa-dias (o reforço entra na semana 2)
+  Teto de 85% por fase: 37,4 / 27,2 / 20,4 pessoa-dias
 
 Papel: Engenharia de segurança
   Pessoas: 1 (Fases 1 e 2), 1,5 (Fase 3, com reforço de plataforma)
@@ -949,7 +950,8 @@ F1-09 e a F1-05 passam para a Fase 2, e a F1-13 fica restrita ao time piloto.
 
 Engenharia de plataforma: F1-01 (3,0) + F1-04 (4,0) + F1-05 (3,0) + F1-06 (4,0) +
   F1-07 (4,0) + F1-09 (3,0) + F1-13 (5,0) + F1-15 (1,5) + F1-17 (1,5) + F1-18 (2,0) = 31,0
-  Com a semana 1 (6,7): 37,7. Capacidade: 48,0, teto 40,8. Ok (37,7)
+  Com a semana 1 (6,7): 37,7. Capacidade: 44,0 (2 pessoas na semana 1 e 3 nas outras três), teto
+  37,4. Passa 0,3 do teto: a F1-17 começa na última semana e termina no início da Fase 2
 
 Engenharia de segurança: F1-02 (3,0) + F1-08 (3,0) + F1-12 (2,0) + F1-14 (2,0) = 10,0
   Com a semana 1 (3,4): 13,4. Capacidade: 16,0, teto 13,6. Ok (13,4), sem folga para imprevistos
