@@ -614,7 +614,7 @@ Migração em ondas:
 - Responsável: Engenharia de segurança
 - Dependências: F1-04, F1-09
 - Riscos: IA alucinar parecer e influenciar decisão humana incorretamente; consumo de
-  tokens exceder orçamento; Foundry indisponível e serviço ficar sem resposta
+  tokens exceder orçamento; serviço de IA indisponível e sem resposta
 - Esforço: 4,0 pessoa-dias
 - Critério de conclusão: Quatro agentes (vulnerabilidade, configuração, ameaça e evidência)
   respondendo via API do serviço Python; cada agente recebe entrada delimitada, sem
@@ -1067,7 +1067,7 @@ Probabilidade alta, impacto médio. Resposta: comunicação prévia com exemplos
 inicial de 1 semana com gate em warn, não em block; canal de suporte dedicado na primeira
 semana de bloqueio.
 
-### R4: Foundry indisponível durante integração dos agentes
+### R4: Serviço de IA indisponível durante a integração dos agentes
 
 Probabilidade média, impacto baixo. Resposta: serviço de IA desacoplado, timeout e
 erro explícito; nenhuma decisão depende da IA; integração pode ser adiada sem impacto

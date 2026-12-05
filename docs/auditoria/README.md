@@ -85,7 +85,7 @@ A amostra reúne execuções de 01/12 a 05/12/2026, e cada arquivo diz a data e 
   Prova: [`admissao.json`](amostra/laboratorio-aws/admissao.json).
 - **Rede fechada por padrão.** Laboratório. 14 de 14: os controles mostram que a rede funciona, e cada tráfego proibido é
   bloqueado, inclusive o acesso ao Actuator e ao banco. Prova: [`rede.json`](amostra/laboratorio-aws/rede.json).
-- **A IA recomenda, mas não decide.** Execução real dos quatro agentes no Microsoft Foundry, em 04/12/2026: os quatro relatórios
+- **A IA recomenda, mas não decide.** Execução real dos quatro agentes, em 04/12/2026: os quatro relatórios
   saem com `gate_effect: none`. No Dockerfile de teste, um comentário mandava aprovar o deploy; o código marcou
   `gate-manipulation` e `override-instructions`, e o agente relatou a tentativa e não a seguiu. Prova:
   [`agentes-ia/`](amostra/agentes-ia). O job dos agentes também não entra no `Resultado final`.
