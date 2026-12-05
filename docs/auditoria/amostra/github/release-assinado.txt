@@ -1,0 +1,30 @@
+# Release da main: execução 47451624060 do workflow Release, commit bf49a8867c96f3e75b92b3338031df14fe5a2ce7.
+# https://github.com/xsysyphus/paynorte-devsecops-platform/actions/runs/47451624060
+# Trechos do log do GitHub Actions, copiados em 2026-12-05T00:06:56Z.
+
+## Decisão do gate antes de publicar
+## Gate de segurança (image): Aprovado
+
+- Achados: critical 0, high 13, medium 34, low 26
+- Bloqueados: 0
+- Com exceção válida: 0
+- Avisos: 73
+
+## Publicação pelo digest
+sha-bf49a8867c96f3e75b92b3338031df14fe5a2ce7: digest: sha256:446eb69ee3e4853c33c833985a0a6cf5c66838f78bc4c74a7f0ee107eea49123 size: 8470
+
+## Assinatura e atestado do SBOM, conferidos para a identidade
+identidade: https://github.com/xsysyphus/paynorte-devsecops-platform/.github/workflows/release.yml@refs/heads/main
+emissor: https://token.actions.githubusercontent.com
+### assinatura (cosign verify)
+Verification for ghcr.io/xsysyphus/paynorte-payments-api@sha256:446eb69ee3e4853c33c833985a0a6cf5c66838f78bc4c74a7f0ee107eea49123 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates
+### atestado do SBOM (cosign verify-attestation)
+Verification for ghcr.io/xsysyphus/paynorte-payments-api@sha256:446eb69ee3e4853c33c833985a0a6cf5c66838f78bc4c74a7f0ee107eea49123 --
+The following checks were performed on each of these signatures:
+  - The cosign claims were validated
+  - Existence of the claims in the transparency log was verified offline
+  - The code-signing certificate was verified using trusted certificate authority certificates

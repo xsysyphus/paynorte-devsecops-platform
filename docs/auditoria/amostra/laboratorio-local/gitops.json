@@ -1,0 +1,139 @@
+{
+  "commit": "ed157e37fa3ff8ec2e0a3cbcac0da74a0b2cfab6",
+  "passed": true,
+  "total": 22,
+  "checks": [
+    {
+      "title": "admission-native segue o Git",
+      "expected": "Synced Healthy",
+      "actual": "Synced Healthy",
+      "ok": true
+    },
+    {
+      "title": "kyverno-policies segue o Git",
+      "expected": "Synced Healthy",
+      "actual": "Synced Healthy",
+      "ok": true
+    },
+    {
+      "title": "payments-api-dev segue o Git",
+      "expected": "Synced Healthy",
+      "actual": "Synced Healthy",
+      "ok": true
+    },
+    {
+      "title": "quem desenvolve lê os pods",
+      "expected": "yes",
+      "actual": "yes",
+      "ok": true
+    },
+    {
+      "title": "quem desenvolve não faz deploy direto",
+      "expected": "no",
+      "actual": "no",
+      "ok": true
+    },
+    {
+      "title": "réplicas reduzidas à mão voltam a 2",
+      "expected": "2/2",
+      "actual": "2/2",
+      "ok": true
+    },
+    {
+      "title": "deploy direto, mesmo de imagem assinada, é desfeito",
+      "expected": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:5b4add0bc01ae446eb3c4873e1f132d0f3ae03240a0ae4258cfdfdb668d3fbd0",
+      "actual": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:5b4add0bc01ae446eb3c4873e1f132d0f3ae03240a0ae4258cfdfdb668d3fbd0",
+      "ok": true
+    },
+    {
+      "title": "regra de segurança apagada é recriada",
+      "expected": "validatingadmissionpolicybinding.admissionregistration.k8s.io/paynorte-require-non-root",
+      "actual": "validatingadmissionpolicybinding.admissionregistration.k8s.io/paynorte-require-non-root",
+      "ok": true
+    },
+    {
+      "title": "destino fora do projeto é recusado",
+      "expected": "InvalidSpecError",
+      "actual": "InvalidSpecError",
+      "ok": true
+    },
+    {
+      "title": "repositório fora do projeto é recusado",
+      "expected": "InvalidSpecError",
+      "actual": "InvalidSpecError",
+      "ok": true
+    },
+    {
+      "title": "a nova versão está em execução",
+      "expected": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:24e776ab7a25e900503d1d7860bf04978ae50adb3f6f55e8655dced25a7a01b0",
+      "actual": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:24e776ab7a25e900503d1d7860bf04978ae50adb3f6f55e8655dced25a7a01b0",
+      "ok": true
+    },
+    {
+      "title": "a promoção recusa a imagem sem assinatura",
+      "expected": "1 promoção recusada.*",
+      "actual": "1 promoção recusada: a imagem não tem a assinatura do laboratório",
+      "ok": true
+    },
+    {
+      "title": "e não cria commit",
+      "expected": "25bc31d2290cd9d8e8bccdda70984665be9ae043",
+      "actual": "25bc31d2290cd9d8e8bccdda70984665be9ae043",
+      "ok": true
+    },
+    {
+      "title": "o Kyverno recusa o commit, e o Argo CD mostra o motivo",
+      "expected": "bloqueado",
+      "actual": "bloqueado",
+      "ok": true
+    },
+    {
+      "title": "o Deployment continua com a versão assinada",
+      "expected": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:24e776ab7a25e900503d1d7860bf04978ae50adb3f6f55e8655dced25a7a01b0",
+      "actual": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:24e776ab7a25e900503d1d7860bf04978ae50adb3f6f55e8655dced25a7a01b0",
+      "ok": true
+    },
+    {
+      "title": "nenhum pod usa a imagem sem assinatura",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    },
+    {
+      "title": "as 2 réplicas anteriores continuam atendendo",
+      "expected": "2",
+      "actual": "2",
+      "ok": true
+    },
+    {
+      "title": "o rollback volta à versão assinada",
+      "expected": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:24e776ab7a25e900503d1d7860bf04978ae50adb3f6f55e8655dced25a7a01b0",
+      "actual": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:24e776ab7a25e900503d1d7860bf04978ae50adb3f6f55e8655dced25a7a01b0",
+      "ok": true
+    },
+    {
+      "title": "rollback para o commit sem assinatura é recusado, sem novo commit",
+      "expected": "1 ea426497dc72474f4d0551c44c4479e67e8e3ed5",
+      "actual": "1 ea426497dc72474f4d0551c44c4479e67e8e3ed5",
+      "ok": true
+    },
+    {
+      "title": "o segundo rollback volta à versão original",
+      "expected": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:5b4add0bc01ae446eb3c4873e1f132d0f3ae03240a0ae4258cfdfdb668d3fbd0",
+      "actual": "paynorte-registry.localhost:5000/paynorte-payments-api@sha256:5b4add0bc01ae446eb3c4873e1f132d0f3ae03240a0ae4258cfdfdb668d3fbd0",
+      "ok": true
+    },
+    {
+      "title": "consultas respondidas durante tudo isso",
+      "expected": "[1-9][0-9]{2,}",
+      "actual": "1077",
+      "ok": true
+    },
+    {
+      "title": "consultas sem resposta",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    }
+  ]
+}

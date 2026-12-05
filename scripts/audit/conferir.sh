@@ -23,7 +23,7 @@ echo "nenhum"
 echo
 echo "### Testes do laboratório (os hashes conferem; isto confere o resultado)"
 status=0
-for file in laboratorio-aws/*.json; do
+for file in laboratorio-aws/*.json laboratorio-local/*.json; do
   jq --raw-output --arg file "$file" \
     '"\($file): \([.checks[] | select(.ok)] | length) de \(.total) no commit \(.commit[0:7])"' "$file"
   jq --exit-status '.passed == true and .total == (.checks | length) and all(.checks[]; .ok)' "$file" >/dev/null \

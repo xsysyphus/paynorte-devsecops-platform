@@ -1,0 +1,61 @@
+{
+  "commit": "ed157e37fa3ff8ec2e0a3cbcac0da74a0b2cfab6",
+  "passed": true,
+  "total": 9,
+  "checks": [
+    {
+      "title": "JVM sem ajuste (heap de até 1 GiB): o kernel mata o container",
+      "expected": "OOMKilled 137",
+      "actual": "OOMKilled 137",
+      "ok": true
+    },
+    {
+      "title": "JVM da API, com o mesmo excesso: encerra sozinha, sem OOMKilled",
+      "expected": "Error 3",
+      "actual": "Error 3",
+      "ok": true
+    },
+    {
+      "title": "e registra o motivo",
+      "expected": "java.lang.OutOfMemoryError: Java heap space",
+      "actual": "java.lang.OutOfMemoryError: Java heap space",
+      "ok": true
+    },
+    {
+      "title": "JVM da API, com 180 MiB no heap e 30 MiB fora dele: termina bem",
+      "expected": "Completed 0",
+      "actual": "Completed 0",
+      "ok": true
+    },
+    {
+      "title": "todas as consultas responderam 200",
+      "expected": "200=4000",
+      "actual": "200=4000",
+      "ok": true
+    },
+    {
+      "title": "nenhum processo da API foi morto por falta de memória durante a carga",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    },
+    {
+      "title": "a API não reiniciou durante a carga",
+      "expected": "0",
+      "actual": "0",
+      "ok": true
+    },
+    {
+      "title": "limite de memória aplicado pelo kernel, em MiB",
+      "expected": "512",
+      "actual": "512",
+      "ok": true
+    },
+    {
+      "title": "pico de memória abaixo do limite, em MiB (limite de 512)",
+      "expected": "[1-4][0-9]{2}",
+      "actual": "244",
+      "ok": true
+    }
+  ]
+}

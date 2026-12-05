@@ -18,6 +18,10 @@ Solução para a **PayNorte, uma instituição de pagamento fictícia**. Todos o
   [14 de 14](docs/auditoria/amostra/laboratorio-aws/rede.json) testes de rede; quem desenvolve lê, mas não altera, não abre
   shell e não lê segredos; o Argo CD desfaz mudança direta em 19 segundos; e uma varredura de chaves Pix vira alerta em menos
   de 30 segundos.
+- **Correção sem parar a API e JVM dentro do limite**, no laboratório local:
+  [1.077 consultas respondidas e nenhuma perdida](docs/auditoria/amostra/laboratorio-local/gitops.json) durante atualização e
+  rollbacks, e a [JVM sem ajuste reproduzindo o OOMKilled](docs/auditoria/amostra/laboratorio-local/memoria.json), enquanto a da
+  API aguenta 4.000 consultas com pico de 244 MiB em 512.
 
 Cada prova, com hash e com o estado de cada controle, está em [Evidências para a auditoria](docs/auditoria/README.md).
 
